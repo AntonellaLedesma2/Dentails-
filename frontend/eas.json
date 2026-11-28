@@ -8,7 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL_NATIVE": "http://192.168.100.34:3000/api",
+        "EXPO_PUBLIC_API_URL_NATIVE": "http://10.0.9.113:3000/api",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "721085208228-eemopnml0qnkhqo6minu53hog4ev4qqa.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "721085208228-b1h229iqgii6865ihlub8847bsg3bn75.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "721085208228-34q0kchuv5om9b5sscrb1i9g7ficfs8o.apps.googleusercontent.com",
@@ -19,8 +19,9 @@
       }
     },
     "preview": {
+      "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL_NATIVE": "http://192.168.100.34:3000/api",
+        "EXPO_PUBLIC_API_URL_NATIVE": "https://dentails-api.onrender.com/api",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "721085208228-eemopnml0qnkhqo6minu53hog4ev4qqa.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "721085208228-b1h229iqgii6865ihlub8847bsg3bn75.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "721085208228-34q0kchuv5om9b5sscrb1i9g7ficfs8o.apps.googleusercontent.com",

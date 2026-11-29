@@ -2,6 +2,14 @@ export {};
 const pool = require('../config/db');
 
 const AbsenceModel = {
+  async findById(id) {
+    const [rows] = await pool.execute(
+      'SELECT id, odontologo_id, fecha_inicio, fecha_fin, motivo FROM avisos_ausencia WHERE id = ? LIMIT 1',
+      [id]
+    );
+    return rows[0] || null;
+  },
+
   async findAll(odontologoId = null) {
     const where = odontologoId ? 'WHERE a.odontologo_id = ?' : '';
     const params = odontologoId ? [odontologoId] : [];
@@ -25,6 +33,15 @@ const AbsenceModel = {
       [odontologoId, fechaInicio, fechaFin || null, motivo]
     );
     return result.insertId;
+  },
+
+  async update(id, { fechaInicio, fechaFin, motivo }) {
+    await pool.execute(
+      `UPDATE avisos_ausencia
+       SET fecha_inicio = ?, fecha_fin = ?, motivo = ?
+       WHERE id = ?`,
+      [fechaInicio, fechaFin || null, motivo, id]
+    );
   },
 };
 

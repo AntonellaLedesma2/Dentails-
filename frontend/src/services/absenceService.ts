@@ -11,6 +11,11 @@ const absenceService = {
     notifyDataRefresh('absences');
     return response.data;
   },
+  async update(id, data) {
+    const response = await api.put(`/absence-requests/${id}`, data);
+    notifyDataRefresh('absences');
+    return response.data;
+  },
 };
 
 export default absenceService;

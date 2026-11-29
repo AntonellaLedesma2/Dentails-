@@ -23,6 +23,7 @@ export default function AbsenceRequestsScreen() {
   const [fechaInicio, setFechaInicio] = useState(todayDisplay());
   const [fechaFin, setFechaFin] = useState('');
   const [motivo, setMotivo] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -58,14 +59,39 @@ export default function AbsenceRequestsScreen() {
 
     setSaving(true);
     try {
-      await absenceService.create({ fechaInicio: startIso, fechaFin: endIso, motivo: motivo.trim() });
+      const data = { fechaInicio: startIso, fechaFin: endIso, motivo: motivo.trim() };
+      if (editingId !== null) {
+        await absenceService.update(editingId, data);
+        setSuccess('Aviso de ausencia actualizado.');
+        setEditingId(null);
+      } else {
+        await absenceService.create(data);
+        setSuccess('Aviso enviado. Recepción y administración ya pueden verlo.');
+      }
       setMotivo('');
+      setFechaInicio(todayDisplay());
       setFechaFin('');
-      setSuccess('Aviso enviado. Recepción y administración ya pueden verlo.');
       await load();
     } catch (err) {
       setError(err.response?.data?.message || 'No se pudo enviar el aviso. Intentá nuevamente.');
     } finally { setSaving(false); }
+  }
+
+  function startEdit(item) {
+    setEditingId(Number(item.id));
+    setFechaInicio(formatDate(item.fecha_inicio));
+    setFechaFin(item.fecha_fin ? formatDate(item.fecha_fin) : '');
+    setMotivo(item.motivo || '');
+    setError('');
+    setSuccess('');
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setFechaInicio(todayDisplay());
+    setFechaFin('');
+    setMotivo('');
+    setError('');
   }
 
   return (
@@ -82,18 +108,21 @@ export default function AbsenceRequestsScreen() {
         </Text>
       </View>
 
-      {isDentist && (
-        <Card title="Nuevo aviso" style={styles.card}>
+      {(isDentist || editingId !== null) && (
+        <Card title={editingId !== null ? 'Editar aviso de ausencia' : 'Nuevo aviso'} style={styles.card}>
           <Input label="Desde (DD/MM/AAAA) *" value={fechaInicio} onChangeText={(value) => setFechaInicio(maskDateInput(value))} placeholder="DD/MM/AAAA" keyboardType="numeric" showFocusStyle={false} removeAndroidUnderline />
           <Input label="Hasta (opcional)" value={fechaFin} onChangeText={(value) => setFechaFin(maskDateInput(value))} placeholder="DD/MM/AAAA" keyboardType="numeric" showFocusStyle={false} removeAndroidUnderline />
           <Input label="Motivo *" value={motivo} onChangeText={setMotivo} placeholder="Ej. enfermedad, licencia…" maxLength={160} multiline showFocusStyle={false} removeAndroidUnderline />
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           {success ? <Text accessibilityRole="status" style={styles.success}>{success}</Text> : null}
-          <Button title="Enviar aviso" onPress={submit} loading={saving} size="md" style={styles.submit} />
+          <View style={styles.formActions}>
+            <Button title={editingId !== null ? 'Guardar cambios' : 'Enviar aviso'} onPress={submit} loading={saving} size="md" style={styles.submit} />
+            {editingId !== null && <Button title="Cancelar" onPress={cancelEdit} disabled={saving} variant="outline" size="md" />}
+          </View>
         </Card>
       )}
 
-      {!isDentist && error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      {!isDentist && editingId === null && error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       {loading ? <ActivityIndicator color={colors.primary} size="large" style={styles.loader} /> : items.map((item) => (
         <Card key={item.id} style={styles.card}>
           <Text style={[styles.person, { color: colors.text }]}>{item.odontologo_nombre} {item.odontologo_apellido}</Text>
@@ -102,6 +131,7 @@ export default function AbsenceRequestsScreen() {
           </Text>
           <Text style={[styles.reason, { color: colors.muted }]}>{item.motivo}</Text>
           <Text style={[styles.sent, { color: colors.muted }]}>Notificado · {formatDate(item.creado_en)}</Text>
+          <Button title="Editar aviso" onPress={() => startEdit(item)} disabled={saving} variant="outline" size="sm" style={styles.editButton} />
         </Card>
       ))}
       {!loading && items.length === 0 && (
@@ -122,6 +152,8 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 14, lineHeight: 20, marginTop: 6 },
   card: { marginBottom: 12 },
   submit: { alignSelf: 'flex-start', minWidth: 155 },
+  formActions: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  editButton: { alignSelf: 'flex-start', marginTop: 8 },
   error: { color: '#C53E4B', fontSize: 13, lineHeight: 18, marginBottom: 10 },
   success: { color: '#14805E', fontSize: 13, lineHeight: 18, marginBottom: 10 },
   loader: { marginVertical: 24 },

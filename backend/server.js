@@ -13,6 +13,9 @@ const treatmentsRoutes      = require('./src/routes/treatments.routes');
 const treatmentCatalogRoutes = require('./src/routes/treatmentCatalog.routes');
 const paymentsRoutes        = require('./src/routes/payments.routes');
 const clinicalRecordsRoutes = require('./src/routes/clinicalRecords.routes');
+const absenceRoutes         = require('./src/routes/absence.routes');
+const syncRoutes            = require('./src/routes/sync.routes');
+const { trackChanges }      = require('./src/utils/changeEvents');
 const { errorHandler, notFound } = require('./src/middlewares/error.middleware');
 
 const app  = express();
@@ -23,6 +26,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
+app.use(trackChanges);
 
 // ─── Rutas ────────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => {
@@ -45,6 +49,8 @@ app.use('/api/treatments',       treatmentsRoutes);
 app.use('/api/treatment-catalog', treatmentCatalogRoutes);
 app.use('/api/payments',         paymentsRoutes);
 app.use('/api/clinical-records', clinicalRecordsRoutes);
+app.use('/api/absence-requests', absenceRoutes);
+app.use('/api/sync', syncRoutes);
 
 // ─── Manejo de errores ────────────────────────────────────────────────────────
 app.use(notFound);

@@ -42,12 +42,12 @@ router.put(
 );
 
 // DELETE /api/patients/:id  → soft delete (solo admin)
-router.delete('/:id', authorize('administrador'), deactivatePatient);
+router.delete('/:id', authorize('administrador', 'recepcion'), deactivatePatient);
 
 // PATCH /api/patients/:id/estado → activar o desactivar (solo admin)
 router.patch(
   '/:id/estado',
-  authorize('administrador'),
+  authorize('administrador', 'recepcion'),
   [body('estado').isIn(['activo', 'inactivo']).withMessage('Estado inválido')],
   validate,
   (req, res, next) => changePatientStatus(req, res, next)

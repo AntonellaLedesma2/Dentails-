@@ -1,4 +1,4 @@
-# DENTALIS — Manual de Usuario
+c# DENTALIS — Manual de Usuario
 ### Sistema de Gestión Odontológica · Versión 1.0.0
 
 ---

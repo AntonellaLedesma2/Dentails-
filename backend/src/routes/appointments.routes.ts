@@ -1,6 +1,6 @@
 export {};
 const express = require('express');
-const { body } = require('express-validator');
+const { body, query } = require('express-validator');
 const router = express.Router();
 
 const {
@@ -15,7 +15,18 @@ const { validate } = require('../middlewares/validate.middleware');
 router.use(authenticate);
 
 // GET /api/appointments
-router.get('/', authorize('administrador', 'recepcion', 'odontologo'), getAppointments);
+router.get(
+  '/',
+  authorize('administrador', 'recepcion', 'odontologo'),
+  [
+    query('fecha').optional().isString().matches(/^\d{4}-\d{2}-\d{2}$/).withMessage('fecha debe ser AAAA-MM-DD'),
+    query('odontologo_id').optional().isInt({ min: 1 }).withMessage('odontologo_id inválido'),
+    query('paciente_id').optional().isInt({ min: 1 }).withMessage('paciente_id inválido'),
+    query('estado').optional().isIn(['pendiente', 'confirmado', 'cancelado', 'realizado', 'reprogramado']).withMessage('estado inválido'),
+  ],
+  validate,
+  getAppointments
+);
 router.get('/requests', authorize('administrador', 'recepcion', 'odontologo'), getAppointmentRequests);
 
 // GET /api/appointments/:id

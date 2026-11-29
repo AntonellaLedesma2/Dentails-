@@ -132,6 +132,35 @@ async function updateUser(req, res, next) {
   }
 }
 
+async function deleteUser(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(422).json({ error: true, message: 'Identificador de usuario inválido.' });
+    }
+    if (id === Number(req.user.id)) {
+      return res.status(400).json({ error: true, message: 'No podés eliminar tu propia cuenta.' });
+    }
+
+    const deleted = await UserModel.deleteById(id);
+    if (!deleted) return res.status(404).json({ error: true, message: 'Usuario no encontrado.' });
+
+    await logActivity({
+      usuarioId: req.user.id,
+      accion: 'ELIMINAR_USUARIO',
+      entidad: 'usuarios',
+      entidadId: id,
+      ip: req.ip,
+    });
+    return res.status(200).json({ message: 'Usuario eliminado correctamente.' });
+  } catch (err) {
+    if (err.code === 'USER_HAS_HISTORY') {
+      return res.status(409).json({ error: true, message: err.message });
+    }
+    next(err);
+  }
+}
+
 // ─── Cambiar contraseña propia ───────────────────────────────────────────────
 
 async function changePassword(req, res, next) {
@@ -178,4 +207,4 @@ async function getMe(req, res, next) {
   }
 }
 
-module.exports = { getUsers, getDentists, getUserById, createUser, updateUser, changePassword, getMe };
+module.exports = { getUsers, getDentists, getUserById, createUser, updateUser, deleteUser, changePassword, getMe };

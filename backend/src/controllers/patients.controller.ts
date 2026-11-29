@@ -6,8 +6,8 @@ const { logActivity } = require('../utils/activityLogger');
 async function getPatients(req, res, next) {
   try {
     const { search = '', estado = 'activo' } = req.query;
-    if (estado !== 'activo' && req.user.rol !== 'administrador') {
-      return res.status(403).json({ error: true, message: 'Solo un administrador puede consultar pacientes inactivos.' });
+    if (estado !== 'activo' && !['administrador', 'recepcion'].includes(req.user.rol)) {
+      return res.status(403).json({ error: true, message: 'Solo recepción o administración puede consultar pacientes inactivos.' });
     }
     const odontologoId = req.user.rol === 'odontologo' ? req.user.id : null;
     const patients = await PatientModel.findAll({ search, estado, odontologoId });

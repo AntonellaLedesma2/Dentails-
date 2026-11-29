@@ -142,6 +142,41 @@ const UserModel = {
     }
   },
 
+  async deleteById(id) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [users] = await connection.execute('SELECT id FROM usuarios WHERE id = ? FOR UPDATE', [id]);
+      if (!users.length) {
+        await connection.rollback();
+        return false;
+      }
+
+      const [references] = await connection.execute(
+        `SELECT
+           (SELECT COUNT(*) FROM turnos WHERE odontologo_id = ?) +
+           (SELECT COUNT(*) FROM consultas WHERE odontologo_id = ?) +
+           (SELECT COUNT(*) FROM tratamientos WHERE odontologo_id = ?) +
+           (SELECT COUNT(*) FROM avisos_ausencia WHERE odontologo_id = ?) AS total`,
+        [id, id, id, id]
+      );
+      if (Number(references[0]?.total || 0) > 0) {
+        const error = new Error('Este usuario tiene turnos, tratamientos, consultas o avisos vinculados. Desactivalo para conservar el historial.') as Error & { code: string };
+        error.code = 'USER_HAS_HISTORY';
+        throw error;
+      }
+
+      await connection.execute('DELETE FROM usuarios WHERE id = ?', [id]);
+      await connection.commit();
+      return true;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
   /**
    * Guarda el refresh token en la DB
    */

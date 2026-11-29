@@ -3,7 +3,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const router = express.Router();
 
-const { getUsers, getDentists, getUserById, createUser, updateUser, changePassword, getMe } = require('../controllers/users.controller');
+const { getUsers, getDentists, getUserById, createUser, updateUser, deleteUser, changePassword, getMe } = require('../controllers/users.controller');
 const { authenticate, authorize } = require('../middlewares/auth.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 
@@ -82,5 +82,7 @@ router.patch(
   validate,
   updateUser
 );
+
+router.delete('/:id', authorize('administrador'), deleteUser);
 
 module.exports = router;

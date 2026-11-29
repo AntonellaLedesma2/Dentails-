@@ -1,0 +1,16 @@
+import api from './api';
+import { notifyDataRefresh } from './dataRefresh';
+
+const absenceService = {
+  async getAll() {
+    const response = await api.get('/absence-requests');
+    return response.data.absences;
+  },
+  async create(data) {
+    const response = await api.post('/absence-requests', data);
+    notifyDataRefresh('absences');
+    return response.data;
+  },
+};
+
+export default absenceService;

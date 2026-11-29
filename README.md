@@ -205,7 +205,7 @@ Cerrar sesión (revoca el refresh token).
 ---
 
 #### POST `/api/auth/oauth`
-Login con proveedor OAuth (Google, GitHub, Discord).
+Completa el inicio de sesión social. El backend valida la credencial con el proveedor y solo permite entrar si ya existe una cuenta Dentalis con ese correo o si el proveedor ya está vinculado.
 
 **Auth requerida:** No
 
@@ -213,14 +213,16 @@ Login con proveedor OAuth (Google, GitHub, Discord).
 ```json
 {
   "provider": "google",
-  "oauthId": "1234567890",
-  "email": "usuario@gmail.com",
-  "nombre": "Ana",
-  "apellido": "García"
+  "clientId": "CLIENTE_WEB_GOOGLE",
+  "idToken": "ID_TOKEN_DEVUELTO_POR_GOOGLE"
 }
 ```
 
+En web, Google, GitHub y Facebook envían `code`, `redirectUri`, `codeVerifier` y `clientId`. En la app nativa, Google envía `idToken` y Facebook envía `accessToken`; el backend valida ambos con sus SDK/API oficiales. GitHub móvil envía `code`, `redirectUri`, `codeVerifier` y el cliente nativo.
+
 **Providers válidos:** `google` | `github` | `facebook`
+
+**Configuración y límites:** Expo Go no admite los retornos OAuth nativos de esta app. Para Google y Facebook en iPhone/Android hay que instalar un development build; GitHub móvil también debe usar el esquema `com.dentalis.app://oauth`. La app web puede usarse desde la computadora. Para que GitHub funcione tanto en web como en móvil, se necesitan dos GitHub OAuth Apps: una con callback web y otra con callback `com.dentalis.app://oauth` (GitHub permite un callback por OAuth App). Nunca copies los client secrets al frontend; van en `backend/.env`.
 
 ---
 

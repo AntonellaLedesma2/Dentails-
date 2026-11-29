@@ -23,8 +23,8 @@ async function recordChange(resources) {
 }
 
 async function getLatestChangeId() {
-  const [rows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS cursor FROM cambios_sistema');
-  return String(rows[0]?.cursor || 0);
+  const [rows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS latest_id FROM cambios_sistema');
+  return String(rows[0]?.latest_id || 0);
 }
 
 async function getChangesAfter(after) {

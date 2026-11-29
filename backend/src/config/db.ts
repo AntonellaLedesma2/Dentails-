@@ -19,6 +19,14 @@ const pool = mysql.createPool({
   port: process.env.DB_PORT || 3306,
   waitForConnections: true,
   connectionLimit: 10,
+  // TiDB/Render can close idle TCP sessions. Keep one warm connection and
+  // recycle it before the remote gateway's idle timeout to avoid stale-pool
+  // Connection timeout failures on the next login request.
+  maxIdle: 1,
+  idleTimeout: 30000,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 0,
+  connectTimeout: 15000,
   queueLimit: 0,
   timezone: '+00:00',
   ...(ssl ? { ssl } : {}),

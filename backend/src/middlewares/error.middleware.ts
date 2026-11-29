@@ -7,7 +7,15 @@ function errorHandler(err, req, res, next) {
   const status = err.status || err.statusCode || 500;
   const message = err.message || 'Error interno del servidor';
 
-  console.error(`[ERROR] ${req.method} ${req.originalUrl} - ${status}: ${message}`);
+  // Log the driver/provider code and stack, but never request bodies or headers:
+  // this lets us locate production timeouts without exposing credentials.
+  const errorCode = err.code || err.errno || '-';
+  const causeCode = err.cause?.code || '-';
+  const causeMessage = err.cause?.message || '-';
+  console.error(
+    `[ERROR] ${req.method} ${req.originalUrl} - ${status}: ${message} ` +
+    `(code=${errorCode}; cause=${causeCode}: ${causeMessage})\n${err.stack || ''}`
+  );
 
   res.status(status).json({
     error: true,

@@ -1,0 +1,18 @@
+# Generated local builds and diagnostics are not needed by EAS.
+dentalis-hamburguesa.apk
+dentalis-preview.apk
+*.apk
+.codex-apk-build/
+.codex-tmp/
+.codex-tsc-*.txt
+.expo-render-check/
+.claude/
+.expo/
+dist/
+output/
+web-build/
+node_modules/
+.env
+.env.*
+*.tsbuildinfo
+*.orig.*

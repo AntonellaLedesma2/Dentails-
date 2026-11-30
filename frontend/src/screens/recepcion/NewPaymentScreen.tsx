@@ -11,6 +11,7 @@ import Button  from '../../components/Button';
 import Input   from '../../components/Input';
 import Colors  from '../../constants/colors';
 import { formatCurrency } from '../../utils/formatters';
+import { useDataRefresh } from '../../services/dataRefresh';
 
 const METODOS = [
   { value: 'efectivo',        label: '💵 Efectivo' },
@@ -35,6 +36,21 @@ export default function NewPaymentScreen({ route, navigation }) {
   const [treatments,  setTreatments]  = useState([]);
   const [loading,     setLoading]     = useState(false);
   const [fetching,    setFetching]    = useState(true);
+
+  async function refreshPaymentReferences() {
+    try {
+      setPatients(await patientService.getAll());
+      if (form.pacienteId) {
+        setTreatments(await treatmentService.getAll({
+          paciente_id: form.pacienteId,
+          odontologo_id: odontologoId,
+        }));
+      }
+    } catch {
+      // Keep the current form usable while offline; reconnect will retry.
+    }
+  }
+  useDataRefresh(['patients', 'treatments'], refreshPaymentReferences);
 
   useEffect(() => {
     async function load() {

@@ -12,17 +12,17 @@ const treatmentService = {
   },
   async create(data) {
     const res = await api.post('/treatments', data);
-    notifyDataRefresh('treatments');
+    notifyDataRefresh('treatments', 'clinicalRecords');
     return res.data;
   },
   async update(id, data) {
     const res = await api.put(`/treatments/${id}`, data);
-    notifyDataRefresh('treatments');
+    notifyDataRefresh('treatments', 'clinicalRecords');
     return res.data;
   },
   async remove(id) {
     const res = await api.delete(`/treatments/${id}`);
-    notifyDataRefresh('treatments');
+    notifyDataRefresh('treatments', 'clinicalRecords');
     return res.data;
   },
 };

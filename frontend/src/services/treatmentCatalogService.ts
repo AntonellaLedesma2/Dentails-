@@ -8,12 +8,12 @@ const treatmentCatalogService = {
   },
   async create(data) {
     const res = await api.post('/treatment-catalog', data);
-    notifyDataRefresh('catalog');
+    notifyDataRefresh('catalog', 'treatments');
     return res.data;
   },
   async update(id, data) {
     const res = await api.patch(`/treatment-catalog/${id}`, data);
-    notifyDataRefresh('catalog');
+    notifyDataRefresh('catalog', 'treatments');
     return res.data;
   },
 };

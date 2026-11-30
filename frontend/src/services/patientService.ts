@@ -14,25 +14,25 @@ const patientService = {
 
   async create(data) {
     const res = await api.post('/patients', data);
-    notifyDataRefresh('patients');
+    notifyDataRefresh('patients', 'appointments', 'clinicalRecords');
     return res.data;
   },
 
   async update(id, data) {
     const res = await api.put(`/patients/${id}`, data);
-    notifyDataRefresh('patients');
+    notifyDataRefresh('patients', 'appointments', 'clinicalRecords');
     return res.data;
   },
 
   async deactivate(id) {
     const res = await api.delete(`/patients/${id}`);
-    notifyDataRefresh('patients');
+    notifyDataRefresh('patients', 'appointments', 'clinicalRecords');
     return res.data;
   },
 
   async setStatus(id, estado) {
     const res = await api.patch(`/patients/${id}/estado`, { estado });
-    notifyDataRefresh('patients');
+    notifyDataRefresh('patients', 'appointments', 'clinicalRecords');
     return res.data;
   },
 };

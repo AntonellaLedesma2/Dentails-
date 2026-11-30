@@ -2,6 +2,7 @@ require('dotenv').config();
 require('./src/config/db'); // Inicia y verifica la conexión a la DB
 
 const express = require('express');
+const { createServer } = require('node:http');
 const cors = require('cors');
 const morgan = require('morgan');
 
@@ -16,6 +17,7 @@ const clinicalRecordsRoutes = require('./src/routes/clinicalRecords.routes');
 const absenceRoutes         = require('./src/routes/absence.routes');
 const syncRoutes            = require('./src/routes/sync.routes');
 const { trackChanges }      = require('./src/utils/changeEvents');
+const { initializeRealtime } = require('./src/utils/realtime');
 const { errorHandler, notFound } = require('./src/middlewares/error.middleware');
 
 const app  = express();
@@ -57,7 +59,16 @@ app.use(notFound);
 app.use(errorHandler);
 
 // ─── Inicio del servidor ──────────────────────────────────────────────────────
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-  console.log(`📝 Entorno: ${process.env.NODE_ENV || 'development'}`);
-});
+const httpServer = createServer(app);
+initializeRealtime(httpServer)
+  .then(() => {
+    httpServer.listen(PORT, '0.0.0.0', () => {
+      console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+      console.log(`📝 Entorno: ${process.env.NODE_ENV || 'development'}`);
+      console.log('🔄 Sincronización en tiempo real activa');
+    });
+  })
+  .catch((error) => {
+    console.error('❌ No se pudo iniciar la sincronización en tiempo real:', error.message);
+    process.exit(1);
+  });

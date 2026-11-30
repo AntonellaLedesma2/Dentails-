@@ -12,6 +12,7 @@ import Input   from '../../components/Input';
 import Colors  from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/formatters';
+import { useDataRefresh } from '../../services/dataRefresh';
 
 const ESTADOS = ['planificado', 'en_curso', 'completado', 'cancelado'];
 const ESTADO_LABELS = { planificado: 'Planificado', en_curso: 'En curso', completado: 'Completado', cancelado: 'Cancelado' };
@@ -33,6 +34,20 @@ export default function TreatmentFormScreen({ route, navigation }) {
   const [catalog, setCatalog] = useState([]);
   const [loading, setLoading]   = useState(false);
   const [fetching, setFetching] = useState(true);
+
+  async function refreshReferenceLists() {
+    try {
+      const [pats, items] = await Promise.all([
+        patientService.getAll(),
+        treatmentCatalogService.getAll(),
+      ]);
+      setPatients(pats);
+      setCatalog(items);
+    } catch {
+      // Preserve the current form if the connection is briefly unavailable.
+    }
+  }
+  useDataRefresh(['patients', 'catalog'], refreshReferenceLists);
 
   useEffect(() => {
     async function load() {

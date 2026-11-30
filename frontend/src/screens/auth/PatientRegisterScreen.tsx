@@ -43,12 +43,12 @@ export default function PatientRegisterScreen() {
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.title, { color: colors.text }]}>Crear cuenta de paciente</Text>
           <Text style={[styles.subtitle, { color: colors.muted }]}>Registrate para solicitar una cita odontológica.</Text>
-          <Input label="Nombre *" value={form.nombre} onChangeText={(value) => set('nombre', value)} autoCapitalize="words" returnKeyType="next" showFocusStyle={false} />
-          <Input label="Apellido *" value={form.apellido} onChangeText={(value) => set('apellido', value)} autoCapitalize="words" returnKeyType="next" showFocusStyle={false} />
-          <Input label="Correo electrónico *" value={form.correo} onChangeText={(value) => set('correo', value)} keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="next" showFocusStyle={false} />
-          <Input label="Teléfono (opcional)" value={form.telefono} onChangeText={(value) => set('telefono', value)} keyboardType="phone-pad" returnKeyType="next" showFocusStyle={false} />
-          <Input label="Contraseña *" value={form.password} onChangeText={(value) => set('password', value)} secureTextEntry autoComplete="new-password" returnKeyType="next" showFocusStyle={false} />
-          <Input label="Repetir contraseña *" value={form.confirmPassword} onChangeText={(value) => set('confirmPassword', value)} secureTextEntry autoComplete="new-password" returnKeyType="done" onSubmitEditing={submit} showFocusStyle={false} />
+          <Input label="Nombre *" value={form.nombre} onChangeText={(value) => set('nombre', value)} autoCapitalize="words" returnKeyType="next" showFocusStyle={false} removeAndroidUnderline />
+          <Input label="Apellido *" value={form.apellido} onChangeText={(value) => set('apellido', value)} autoCapitalize="words" returnKeyType="next" showFocusStyle={false} removeAndroidUnderline />
+          <Input label="Correo electrónico *" value={form.correo} onChangeText={(value) => set('correo', value)} keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="next" showFocusStyle={false} removeAndroidUnderline />
+          <Input label="Teléfono (opcional)" value={form.telefono} onChangeText={(value) => set('telefono', value)} keyboardType="phone-pad" returnKeyType="next" showFocusStyle={false} removeAndroidUnderline />
+          <Input label="Contraseña *" value={form.password} onChangeText={(value) => set('password', value)} secureTextEntry autoComplete="new-password" returnKeyType="next" showFocusStyle={false} removeAndroidUnderline />
+          <Input label="Repetir contraseña *" value={form.confirmPassword} onChangeText={(value) => set('confirmPassword', value)} secureTextEntry autoComplete="new-password" returnKeyType="done" onSubmitEditing={submit} showFocusStyle={false} removeAndroidUnderline />
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           <Button title="Crear cuenta y continuar" onPress={submit} loading={loading} size="lg" style={styles.submit} />
           <Text style={[styles.note, { color: colors.muted }]}>La cuenta se crea como paciente y solo permite solicitar citas.</Text>

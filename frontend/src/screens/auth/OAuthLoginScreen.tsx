@@ -54,9 +54,15 @@ const isExpoGo = Platform.OS !== 'web' && (
 function getOAuthErrorMessage(error) {
   const serverMessage = error.response?.data?.message;
   if (serverMessage) return serverMessage;
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return 'El servidor tardó demasiado en responder. Esperá un minuto y volvé a intentar; Render puede tardar en despertar si estuvo inactivo.';
+  }
   if (error.message === 'Network Error' || error.code === 'ERR_NETWORK') {
     const apiUrl = error.config?.baseURL || 'la URL configurada en frontend/.env';
-    return `No se pudo conectar con el servidor (${apiUrl}). Verificá que el backend esté iniciado, que el teléfono y la PC estén en la misma red Wi‑Fi y que EXPO_PUBLIC_API_URL_NATIVE tenga la IP actual de la PC.`;
+    const isRenderUrl = apiUrl.includes('.onrender.com');
+    return isRenderUrl
+      ? `No se pudo conectar con el servidor de Render (${apiUrl}). Comprobá que el servicio esté activo y que el teléfono tenga conexión a Internet. Si Render estaba inactivo, esperá un minuto y volvé a intentar.`
+      : `No se pudo conectar con el servidor (${apiUrl}). Verificá que el backend esté iniciado y que la URL configurada sea correcta.`;
   }
   return error.message || 'No se pudo completar el inicio de sesión. Revisá la configuración del proveedor.';
 }

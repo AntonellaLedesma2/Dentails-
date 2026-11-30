@@ -8,12 +8,12 @@ const absenceService = {
   },
   async create(data) {
     const response = await api.post('/absence-requests', data);
-    notifyDataRefresh('absences');
+    notifyDataRefresh('absences', 'appointments');
     return response.data;
   },
   async update(id, data) {
     const response = await api.put(`/absence-requests/${id}`, data);
-    notifyDataRefresh('absences');
+    notifyDataRefresh('absences', 'appointments');
     return response.data;
   },
 };

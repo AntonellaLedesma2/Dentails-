@@ -9,7 +9,7 @@ router.use(authenticate);
 
 router.get('/', async (req, res, next) => {
   try {
-    const cursor = await getLatestChangeId();
+    const cursor = await getLatestChangeId(req.user.rol);
     return res.status(200).json({ cursor });
   } catch (error) {
     return next(error);
@@ -22,8 +22,7 @@ router.get(
   validate,
   async (req, res, next) => {
     try {
-      const changes = await getChangesAfter(req.query.after);
-      const cursor = changes.length ? changes[changes.length - 1].id : String(req.query.after);
+      const { changes, cursor } = await getChangesAfter(req.query.after, req.user.rol);
       return res.status(200).json({ changes, cursor });
     } catch (error) {
       return next(error);

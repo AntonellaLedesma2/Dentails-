@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { TrackedScrollView } from '../../components/TrackedScroll';
 import Button from '../../components/Button';
@@ -8,6 +8,7 @@ import userService from '../../services/userService';
 import { useAuth } from '../../context/AuthContext';
 import { useAppUi } from '../../context/AppUiContext';
 import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
+import { useDataRefresh } from '../../services/dataRefresh';
 
 function todayLocal() {
   const date = new Date();
@@ -32,14 +33,22 @@ export default function PatientAppointmentRequestScreen() {
     return doctor.disponibilidad && doctor.disponibilidad !== 'disponible' && (!until || fecha <= until);
   };
 
-  useEffect(() => {
-    let active = true;
-    userService.getDentists()
-      .then((items) => { if (active) setDentists(items); })
-      .catch((err) => { if (active) setError(err.response?.data?.message || 'No se pudieron cargar los odontólogos.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+  const loadDentists = useCallback(async () => {
+    try {
+      setDentists(await userService.getDentists());
+      setError('');
+    } catch (err) {
+      setError(err.response?.data?.message || 'No se pudieron cargar los odontólogos.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  useDataRefresh('dentists', loadDentists);
+
+  useEffect(() => {
+    const timer = setTimeout(() => { void loadDentists(); }, 0);
+    return () => clearTimeout(timer);
+  }, [loadDentists]);
 
   async function submit() {
     setError(''); setSuccess('');

@@ -8,17 +8,17 @@ const clinicalRecordService = {
   },
   async updateRecord(pacienteId, data) {
     const res = await api.put(`/clinical-records/${pacienteId}`, data);
-    notifyDataRefresh('clinicalRecords');
+    notifyDataRefresh('clinicalRecords', 'patients', 'treatments');
     return res.data;
   },
   async addConsulta(pacienteId, data) {
     const res = await api.post(`/clinical-records/${pacienteId}/consultas`, data);
-    notifyDataRefresh('clinicalRecords');
+    notifyDataRefresh('clinicalRecords', 'patients', 'treatments');
     return res.data;
   },
   async saveOdontograma(pacienteId, odontograma) {
     const res = await api.put(`/clinical-records/${pacienteId}/odontograma`, { odontograma });
-    notifyDataRefresh('clinicalRecords');
+    notifyDataRefresh('clinicalRecords', 'patients', 'treatments');
     return res.data;
   },
 };

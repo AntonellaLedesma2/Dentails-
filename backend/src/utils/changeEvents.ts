@@ -1,14 +1,16 @@
 export {};
 const pool = require('../config/db');
+const { visibleResourcesForRole, resourcesForRole } = require('./realtimePermissions');
 
 const resourceByPrefix = [
-  ['/api/absence-requests', ['absences']],
-  ['/api/clinical-records', ['clinicalRecords', 'patients']],
-  ['/api/treatment-catalog', ['catalog']],
+  ['/api/auth/register', ['patients', 'users']],
+  ['/api/absence-requests', ['absences', 'appointments']],
+  ['/api/clinical-records', ['clinicalRecords', 'patients', 'treatments']],
+  ['/api/treatment-catalog', ['catalog', 'treatments']],
   ['/api/appointments', ['appointments']],
-  ['/api/patients', ['patients']],
-  ['/api/users', ['users', 'patients']],
-  ['/api/treatments', ['treatments']],
+  ['/api/patients', ['patients', 'appointments', 'clinicalRecords']],
+  ['/api/users', ['users', 'dentists', 'appointments']],
+  ['/api/treatments', ['treatments', 'clinicalRecords']],
   ['/api/payments', ['payments']],
 ];
 
@@ -22,26 +24,44 @@ async function recordChange(resources) {
   await pool.execute('INSERT INTO cambios_sistema (recursos) VALUES (?)', [resources.join(',')]);
 }
 
-async function getLatestChangeId() {
-  const [rows] = await pool.execute('SELECT COALESCE(MAX(id), 0) AS latest_id FROM cambios_sistema');
+function roleChangeFilter(role) {
+  const resources = resourcesForRole(role);
+  return {
+    sql: resources.length ? `(${resources.map(() => 'FIND_IN_SET(?, recursos) > 0').join(' OR ')})` : '0 = 1',
+    values: resources,
+  };
+}
+
+async function getLatestChangeId(role) {
+  const filter = roleChangeFilter(role);
+  const [rows] = await pool.execute(
+    `SELECT COALESCE(MAX(id), 0) AS latest_id FROM cambios_sistema WHERE ${filter.sql}`,
+    filter.values,
+  );
   return String(rows[0]?.latest_id || 0);
 }
 
-async function getChangesAfter(after) {
+async function getChangesAfter(after, role) {
+  const filter = roleChangeFilter(role);
   const [rows] = await pool.execute(
-    `SELECT id, recursos FROM cambios_sistema WHERE id > ? ORDER BY id ASC LIMIT 200`,
-    [String(after)]
+    `SELECT id, recursos FROM cambios_sistema WHERE id > ? AND ${filter.sql} ORDER BY id ASC LIMIT 200`,
+    [String(after), ...filter.values]
   );
-  return rows.map((row) => ({
-    id: String(row.id),
-    resources: String(row.recursos).split(',').filter(Boolean),
-  }));
+  const latest = rows.length < 200 ? await getLatestChangeId(role) : String(rows[rows.length - 1].id);
+  return {
+    changes: rows.map((row) => ({
+      id: String(row.id),
+      resources: visibleResourcesForRole(String(row.recursos).split(',').filter(Boolean), role),
+    })),
+    cursor: String(latest),
+  };
 }
 
 function trackChanges(req, res, next) {
   const method = String(req.method || '').toUpperCase();
-  // Authentication and session behavior is deliberately excluded.
-  if (method === 'GET' || method === 'HEAD' || req.path.startsWith('/api/auth') || req.path.startsWith('/api/sync')) {
+  // Login, OAuth, token refresh, 2FA and logout remain outside data-sync tracking.
+  const isPatientRegistration = req.path === '/api/auth/register';
+  if (method === 'GET' || method === 'HEAD' || (req.path.startsWith('/api/auth') && !isPatientRegistration) || req.path.startsWith('/api/sync')) {
     return next();
   }
 

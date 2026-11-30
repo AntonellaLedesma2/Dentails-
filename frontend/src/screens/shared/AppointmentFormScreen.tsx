@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../constants/roles';
 import { useAppUi } from '../../context/AppUiContext';
 import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
+import { useDataRefresh } from '../../services/dataRefresh';
 
 const ESTADOS = ['pendiente', 'confirmado', 'reprogramado', 'cancelado', 'realizado'];
 const ESTADO_LABELS = {
@@ -105,6 +106,21 @@ export default function AppointmentFormScreen({ route, navigation }) {
     const until = doctor.disponibilidad_hasta?.slice(0, 10);
     return doctor.estado === 'inactivo' || (doctor.disponibilidad && doctor.disponibilidad !== 'disponible' && (!until || form.fecha <= until));
   };
+
+  async function refreshReferenceLists() {
+    try {
+      const [pats, users] = await Promise.all([
+        patientService.getAll(),
+        isDentist ? Promise.resolve([user]) : userService.getDentists(),
+      ]);
+      setPatients(pats);
+      setAllPatients(pats);
+      setOdontologos(users);
+    } catch {
+      // Keep the form values already loaded if the network is temporarily unavailable.
+    }
+  }
+  useDataRefresh(['patients', 'dentists'], refreshReferenceLists);
 
   // Cargar listas de pacientes y odontólogos
   useEffect(() => {

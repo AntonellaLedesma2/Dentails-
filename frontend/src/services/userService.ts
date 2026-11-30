@@ -24,19 +24,19 @@ const userService = {
 
   async create(data) {
     const res = await api.post('/users', data);
-    notifyDataRefresh('users');
+    notifyDataRefresh('users', 'dentists', 'appointments', 'patients');
     return res.data;
   },
 
   async update(id, data) {
     const res = await api.patch(`/users/${id}`, data);
-    notifyDataRefresh('users');
+    notifyDataRefresh('users', 'dentists', 'appointments', 'patients');
     return res.data;
   },
 
   async delete(id) {
     const res = await api.delete(`/users/${id}`);
-    notifyDataRefresh('users', 'patients');
+    notifyDataRefresh('users', 'dentists', 'appointments', 'patients');
     return res.data;
   },
 

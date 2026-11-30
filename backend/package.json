@@ -8,7 +8,7 @@
     "dev": "tsx watch server.js",
     "typecheck": "tsc --noEmit",
     "seed:demo": "tsx scripts/seedDemoData.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --import tsx --test src/utils/realtimePermissions.test.ts"
   },
   "keywords": [
     "dentalis",
@@ -27,7 +27,8 @@
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "mysql2": "^3.6.5",
-    "nodemailer": "^10.1.2"
+    "nodemailer": "^10.1.2",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",

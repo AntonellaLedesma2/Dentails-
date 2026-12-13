@@ -14,9 +14,13 @@ const resourceByPrefix = [
   ['/api/payments', ['payments']],
 ];
 
-function resourcesForRequest(path) {
+function resourcesForRequest(path, role) {
   const match = resourceByPrefix.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`));
-  return match ? match[1] : [];
+  if (!match) return [];
+  // A patient appointment request can also create or attach that patient's
+  // own profile, so keep staff patient lists in sync with the same write.
+  if (match[0] === '/api/appointments' && role === 'usuario') return [...new Set([...match[1], 'patients'])];
+  return match[1];
 }
 
 async function recordChange(resources) {
@@ -65,16 +69,24 @@ function trackChanges(req, res, next) {
     return next();
   }
 
-  const resources = resourcesForRequest(req.path);
+  const resources = resourcesForRequest(req.path, req.user?.rol);
   if (!resources.length) return next();
 
-  res.once('finish', () => {
-    if (res.statusCode >= 200 && res.statusCode < 400) {
-      recordChange(resources).catch((error) => {
+  // Persist the change journal before sending a successful response. That way
+  // the caller only observes a confirmed write after its change is recoverable
+  // by live sockets and by clients reconnecting later.
+  const sendJson = res.json.bind(res);
+  let recording;
+  res.json = function trackedJson(body) {
+    if (recording) return recording;
+    if (res.statusCode < 200 || res.statusCode >= 400) return sendJson(body);
+    recording = recordChange(resources)
+      .catch((error) => {
         console.error('[Sync] No se pudo registrar el cambio:', error.message);
-      });
-    }
-  });
+      })
+      .then(() => sendJson(body));
+    return recording;
+  };
   return next();
 }
 

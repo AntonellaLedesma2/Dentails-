@@ -22,8 +22,16 @@ function initializeRealtime(httpServer) {
       if (!user?.id || !user?.rol || !['administrador', 'recepcion', 'odontologo', 'usuario'].includes(user.rol)) {
         return next(new Error('Sesión inválida'));
       }
-      socket.data.user = { id: Number(user.id), rol: user.rol };
-      return next();
+      // The role embedded in an access token can become stale after an admin
+      // changes or disables an account. Re-read it before granting a room.
+      pool.execute('SELECT id, rol, estado FROM usuarios WHERE id = ? LIMIT 1', [Number(user.id)])
+        .then(([rows]) => {
+          const currentUser = rows[0];
+          if (!currentUser || currentUser.estado !== 'activo') return next(new Error('Cuenta inactiva'));
+          socket.data.user = { id: Number(currentUser.id), rol: currentUser.rol };
+          return next();
+        })
+        .catch(() => next(new Error('No se pudo validar la sesión')));
     } catch {
       return next(new Error('Sesión vencida o inválida'));
     }
@@ -38,6 +46,9 @@ function initializeRealtime(httpServer) {
 
 function publishChange(resources, changeId) {
   if (!io || !resources?.length) return;
+  // Force a fresh authorization handshake after role or account changes.
+  // Clients reconnect automatically; disabled accounts are rejected above.
+  if (resources.includes('users')) io.disconnectSockets(true);
   ['administrador', 'recepcion', 'odontologo', 'usuario'].forEach((role) => {
     const allowedResources = new Set(resourcesForRole(role));
     const roleResources = resources.filter((resource) => allowedResources.has(resource));

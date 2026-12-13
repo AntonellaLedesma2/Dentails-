@@ -46,6 +46,73 @@ const PatientModel = {
     return rows[0] || null;
   },
 
+  async findOrCreateForUser(userId) {
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [users] = await connection.execute(
+        `SELECT id, nombre, apellido, correo FROM usuarios
+         WHERE id = ? AND rol = 'usuario' AND estado = 'activo' FOR UPDATE`,
+        [userId],
+      );
+      const user = users[0];
+      if (!user) {
+        await connection.rollback();
+        return null;
+      }
+
+      const [linkedPatients] = await connection.execute(
+        `SELECT * FROM pacientes WHERE usuario_id = ? AND estado = 'activo' LIMIT 1`,
+        [userId],
+      );
+      if (linkedPatients[0]) {
+        await connection.commit();
+        return linkedPatients[0];
+      }
+
+      // Older accounts may predate the patient-account link. Reuse a single
+      // unlinked profile with the same unique account email; never guess when
+      // multiple records match.
+      const [matches] = await connection.execute(
+        `SELECT * FROM pacientes
+         WHERE correo = ? AND estado = 'activo' AND usuario_id IS NULL
+         ORDER BY id ASC LIMIT 2 FOR UPDATE`,
+        [user.correo],
+      );
+      if (matches.length > 1) {
+        const error: any = new Error('Hay más de una ficha con el correo de esta cuenta. Contactá a recepción para vincularla.');
+        error.code = 'AMBIGUOUS_PATIENT_PROFILE';
+        throw error;
+      }
+      if (matches.length === 1) {
+        await connection.execute(
+          `UPDATE pacientes SET usuario_id = ? WHERE id = ? AND usuario_id IS NULL`,
+          [userId, matches[0].id],
+        );
+        await connection.commit();
+        return { ...matches[0], usuario_id: userId };
+      }
+
+      // Accounts created by older admin flows may not have a patient row yet.
+      const [result] = await connection.execute(
+        `INSERT INTO pacientes (nombre, apellido, correo, usuario_id)
+         VALUES (?, ?, ?, ?)`,
+        [user.nombre, user.apellido, user.correo, userId],
+      );
+      const [created] = await connection.execute(
+        `SELECT * FROM pacientes WHERE id = ? LIMIT 1`,
+        [result.insertId],
+      );
+      await connection.commit();
+      return created[0] || null;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  },
+
   async findByDni(dni) {
     const [rows] = await pool.execute(
       `SELECT id FROM pacientes WHERE dni = ? LIMIT 1`,

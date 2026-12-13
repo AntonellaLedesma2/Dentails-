@@ -113,8 +113,22 @@ async function createAppointment(req, res, next) {
     let pacienteId = req.body.pacienteId;
     const odontologoId = req.user.rol === 'odontologo' ? req.user.id : req.body.odontologoId;
     if (req.user.rol === 'usuario') {
-      const patient = await PatientModel.findByUserId(req.user.id);
-      if (!patient) return res.status(404).json({ error: true, message: 'No se encontró tu ficha de paciente. Contactá a recepción.' });
+      let patient;
+      try {
+        patient = await PatientModel.findOrCreateForUser(req.user.id);
+      } catch (error) {
+        if (error.code === 'AMBIGUOUS_PATIENT_PROFILE') {
+          return res.status(409).json({ error: true, message: error.message });
+        }
+        if (error.code === 'ER_BAD_FIELD_ERROR' && /usuario_id/i.test(error.message || '')) {
+          return res.status(503).json({
+            error: true,
+            message: 'La base de datos todavía no está preparada para vincular pacientes. Ejecutá backend/src/config/migrations/004_public_patient_accounts.sql y volvé a intentar.',
+          });
+        }
+        throw error;
+      }
+      if (!patient) return res.status(404).json({ error: true, message: 'No se encontró una cuenta de paciente activa.' });
       pacienteId = patient.id;
     }
     if (req.user.rol === 'odontologo') {

@@ -71,6 +71,6 @@ router.patch(
 );
 
 // DELETE /api/appointments/:id  → cancelar
-router.delete('/:id', authorize('administrador'), cancelAppointment);
+router.delete('/:id', authorize('administrador', 'odontologo'), cancelAppointment);
 
 module.exports = router;

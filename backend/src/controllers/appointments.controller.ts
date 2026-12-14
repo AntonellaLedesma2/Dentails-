@@ -252,11 +252,11 @@ async function changeEstado(req, res, next) {
     if (req.user.rol === 'recepcion' && (appointment.estado !== 'pendiente' || (estado !== 'confirmado' && !(estado === 'cancelado' && appointmentRequest)))) {
       return res.status(403).json({ error: true, message: 'Recepción puede confirmar turnos pendientes y rechazar solicitudes pendientes' });
     }
-    if (req.user.rol === 'odontologo' && estado !== 'realizado') {
-      return res.status(403).json({ error: true, message: 'El odontólogo solo puede marcar turnos como realizados' });
-    }
     if (req.user.rol === 'odontologo' && Number(appointment.odontologo_id) !== Number(req.user.id)) {
       return res.status(403).json({ error: true, message: 'Solo podés actualizar turnos de tu propia agenda' });
+    }
+    if (req.user.rol === 'odontologo' && !['realizado', 'cancelado'].includes(estado)) {
+      return res.status(403).json({ error: true, message: 'Podés cancelar tus turnos o marcarlos como realizados' });
     }
 
     const updated = await AppointmentModel.setEstado(id, estado);
@@ -278,6 +278,11 @@ async function changeEstado(req, res, next) {
 async function cancelAppointment(req, res, next) {
   try {
     const { id } = req.params;
+    const appointment = await AppointmentModel.findById(id);
+    if (!appointment) return res.status(404).json({ error: true, message: 'Turno no encontrado' });
+    if (req.user.rol === 'odontologo' && Number(appointment.odontologo_id) !== Number(req.user.id)) {
+      return res.status(403).json({ error: true, message: 'Solo podés cancelar turnos de tu propia agenda' });
+    }
     const updated = await AppointmentModel.setEstado(id, 'cancelado');
     if (!updated) return res.status(404).json({ error: true, message: 'Turno no encontrado' });
 

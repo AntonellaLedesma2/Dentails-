@@ -54,6 +54,8 @@ const AppointmentModel = {
       `SELECT t.*,
               CONCAT(p.nombre, ' ', p.apellido) AS paciente_nombre,
               p.telefono                          AS paciente_telefono,
+              p.correo                            AS paciente_correo,
+              p.dni                               AS paciente_dni,
               CONCAT(u.nombre, ' ', u.apellido)  AS odontologo_nombre
        FROM turnos t
        JOIN pacientes p ON p.id = t.paciente_id

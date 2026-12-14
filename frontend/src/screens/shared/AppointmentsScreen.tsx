@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { TrackedScrollView, TrackedFlatList } from '../../components/TrackedScroll';
 import {
   View, Text, StyleSheet, TouchableOpacity, useWindowDimensions,
-  Alert, ActivityIndicator, RefreshControl, Modal,
+  Alert, ActivityIndicator, RefreshControl, Modal, TextInput,
 } from 'react-native';
 import appointmentService from '../../services/appointmentService';
 import StatusBadge from '../../components/StatusBadge';
@@ -12,7 +12,7 @@ import { ROLES } from '../../constants/roles';
 import { useAppUi } from '../../context/AppUiContext';
 import Button from '../../components/Button';
 import { useDataRefresh } from '../../services/dataRefresh';
-import { formatDate } from '../../utils/formatters';
+import { dateInputToIso, formatDate } from '../../utils/formatters';
 
 // Días de la semana para el selector de fecha
 function buildWeekDays() {
@@ -65,6 +65,10 @@ export default function AppointmentsScreen({ navigation }) {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [calendarVisible, setCalendarVisible] = useState(false);
+  const [dateText, setDateText] = useState(formatDate(todayStr));
+  const [dateError, setDateError] = useState('');
+  const [detailsTarget, setDetailsTarget] = useState(null);
+  const selectDate = (date) => { setSelectedDate(date); setDateText(formatDate(date)); setDateError(''); };
 
   const doctorColumns = [...new Map(appointments.map((item) => [String(item.odontologo_id), {
     id: item.odontologo_id,
@@ -114,7 +118,7 @@ export default function AppointmentsScreen({ navigation }) {
     }
   }
 
-  const canManageAppointment = (item) => user?.rol === ROLES.ADMINISTRADOR && ['pendiente', 'confirmado', 'reprogramado'].includes(item.estado);
+  const canManageAppointment = (item) => (user?.rol === ROLES.ADMINISTRADOR || (user?.rol === ROLES.ODONTOLOGO && Number(item.odontologo_id) === Number(user.id))) && ['pendiente', 'confirmado', 'reprogramado'].includes(item.estado);
 
   function renderAppointment({ item }) {
     const isOwnAppt = user?.rol === ROLES.ODONTOLOGO;
@@ -128,14 +132,14 @@ export default function AppointmentsScreen({ navigation }) {
         </View>
 
         {/* Info */}
-        <View style={styles.infoCol}>
+        <TouchableOpacity style={styles.infoCol} activeOpacity={0.75} onPress={() => setDetailsTarget(item)} accessibilityRole="button" accessibilityLabel={`Ver detalles del turno de ${item.paciente_nombre}`}>
           <Text style={styles.patientName}>{item.paciente_nombre}</Text>
           {item.motivo && <Text style={styles.motivo}>{item.motivo}</Text>}
           {!isOwnAppt && (
             <Text style={styles.odontologo}>🦷 {item.odontologo_nombre}</Text>
           )}
           <StatusBadge status={isOwnAppt && Number(item.creado_por) === Number(user?.id) && item.estado === 'confirmado' ? 'aceptada' : isOwnAppt && Number(item.creado_por) === Number(user?.id) && item.estado === 'cancelado' ? 'rechazada' : item.estado} />
-        </View>
+        </TouchableOpacity>
 
         {/* Acciones rápidas */}
         {canCreate && item.estado === 'pendiente' && (
@@ -153,7 +157,7 @@ export default function AppointmentsScreen({ navigation }) {
             </TouchableOpacity>
           </View>
         )}
-        {canManageAppointment(item) && (
+        {canManageAppointment(item) && user?.rol !== ROLES.ODONTOLOGO && (
           <View style={styles.actionsCol}>
             <TouchableOpacity style={[styles.actionBtn, styles.editBtn]} onPress={() => navigation.navigate('AppointmentForm', { mode: 'edit', appointmentId: item.id })} accessibilityLabel="Editar turno">
               <Text style={styles.actionBtnText}>✎</Text>
@@ -176,6 +180,7 @@ export default function AppointmentsScreen({ navigation }) {
             <Text style={styles.actionBtnText}>✓</Text>
           </TouchableOpacity>
         )}
+        {user?.rol === ROLES.ODONTOLOGO && canManageAppointment(item) && <TouchableOpacity style={[styles.actionBtn, styles.cancelBtn]} onPress={() => { setCancelError(''); setCancelTarget(item); }} accessibilityLabel={item.estado === 'pendiente' ? 'Rechazar turno' : 'Cancelar turno'}><Text style={styles.actionBtnText}>✕</Text></TouchableOpacity>}
       </View>
     );
   }
@@ -201,9 +206,11 @@ export default function AppointmentsScreen({ navigation }) {
   return (
     <View style={styles.container}>
 
-      <TouchableOpacity style={styles.calendarToggle} onPress={() => setCalendarVisible(true)} accessibilityRole="button" accessibilityLabel="Abrir agenda de dos meses">
-        <Text style={styles.calendarToggleText}>▦  Ver calendario · 2 meses</Text>
-      </TouchableOpacity>
+      <View style={styles.datePickerRow}>
+        <TextInput value={dateText} onChangeText={setDateText} onSubmitEditing={() => { const iso = dateInputToIso(dateText); if (iso) { selectDate(iso); setLoading(true); } else setDateError('Usá el formato DD/MM/AAAA.'); }} onBlur={() => { const iso = dateInputToIso(dateText); if (iso) { selectDate(iso); setLoading(true); } }} placeholder="DD/MM/AAAA" keyboardType="numbers-and-punctuation" style={[styles.dateInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityLabel="Fecha de agenda" />
+        <TouchableOpacity style={[styles.calendarToggle, { borderColor: colors.border, backgroundColor: colors.surface }]} onPress={() => setCalendarVisible(true)} accessibilityRole="button" accessibilityLabel="Elegir fecha en calendario"><Text style={styles.calendarToggleText}>▦</Text></TouchableOpacity>
+      </View>
+      {dateError ? <Text style={styles.dateError}>{dateError}</Text> : null}
 
       {/* Selector de días */}
       <View style={styles.weekStrip}>
@@ -211,7 +218,7 @@ export default function AppointmentsScreen({ navigation }) {
           <TouchableOpacity
             key={d.date}
             style={[styles.dayBtn, selectedDate === d.date && styles.dayBtnActive]}
-            onPress={() => { if (selectedDate !== d.date) setLoading(true); setSelectedDate(d.date); }}
+            onPress={() => { if (selectedDate !== d.date) setLoading(true); selectDate(d.date); }}
           >
             <Text style={[styles.dayLabel, selectedDate === d.date && styles.dayLabelActive]}>
               {d.label}
@@ -281,14 +288,21 @@ export default function AppointmentsScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Cancelar turno</Text>
-            <Text style={[styles.modalMessage, { color: colors.muted }]}>¿Querés cancelar el turno de {cancelTarget?.paciente_nombre}? Esta acción quedará registrada en el historial.</Text>
+            <Text style={[styles.modalMessage, { color: colors.muted }]}>{cancelTarget?.estado === 'pendiente' ? `¿Querés rechazar el turno solicitado por ${cancelTarget?.paciente_nombre}?` : `¿Querés cancelar el turno de ${cancelTarget?.paciente_nombre}?`} Esta acción quedará registrada en el historial.</Text>
             {cancelError ? <Text style={styles.modalError}>{cancelError}</Text> : null}
             <View style={styles.modalActions}>
               <Button title="Volver" variant="outline" onPress={() => setCancelTarget(null)} disabled={cancelLoading} style={styles.modalButton} />
-              <Button title="Sí, cancelar" onPress={handleCancel} loading={cancelLoading} style={styles.modalButton} />
+              <Button title={cancelTarget?.estado === 'pendiente' ? 'Sí, rechazar' : 'Sí, cancelar'} onPress={handleCancel} loading={cancelLoading} style={styles.modalButton} />
             </View>
           </View>
         </View>
+      </Modal>
+      <Modal visible={Boolean(detailsTarget)} transparent animationType="fade" onRequestClose={() => setDetailsTarget(null)}>
+        <View style={styles.modalOverlay}><TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setDetailsTarget(null)} accessibilityLabel="Cerrar detalles" /><View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.detailsHeading}><Text style={[styles.modalTitle, { color: colors.text }]}>Detalles del turno</Text><TouchableOpacity onPress={() => setDetailsTarget(null)}><Text style={[styles.closeDetails, { color: colors.muted }]}>×</Text></TouchableOpacity></View>
+          <Text style={[styles.detailsSection, { color: colors.primary }]}>PACIENTE</Text><Text style={[styles.detailsText, { color: colors.text }]}>{detailsTarget?.paciente_nombre || 'Sin nombre'}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Teléfono: {detailsTarget?.paciente_telefono || 'No registrado'}</Text>
+          <Text style={[styles.detailsSection, { color: colors.primary }]}>TURNO</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Odontólogo: {detailsTarget?.odontologo_nombre || 'No registrado'}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Fecha: {detailsTarget ? formatDate(detailsTarget.fecha) : ''}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Hora: {detailsTarget ? formatHora(detailsTarget.hora) : ''}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Duración: {detailsTarget?.duracion_min || 30} minutos</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Estado: {detailsTarget?.estado || ''}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Motivo: {detailsTarget?.motivo || 'No especificado'}</Text>{detailsTarget?.notas ? <Text style={[styles.detailsMeta, { color: colors.muted }]}>Notas: {detailsTarget.notas}</Text> : null}
+        </View></View>
       </Modal>
       <Modal visible={calendarVisible} transparent animationType="slide" onRequestClose={() => setCalendarVisible(false)}>
         <View style={styles.calendarOverlay}>
@@ -302,7 +316,7 @@ export default function AppointmentsScreen({ navigation }) {
                 return <View key={`${month.getFullYear()}-${month.getMonth()}`} style={styles.monthBlock}>
                   <Text style={[styles.monthTitle, { color: colors.text }]}>{month.toLocaleDateString('es', { month: 'long', year: 'numeric' })}</Text>
                   <View style={styles.monthGrid}>{['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((label, i) => <Text key={`w${i}`} style={[styles.monthWeekday, { color: colors.muted }]}>{label}</Text>)}
-                    {grid.map((cell, i) => cell ? <TouchableOpacity key={cell.date} onPress={() => { setSelectedDate(cell.date); setLoading(true); setCalendarVisible(false); }} style={[styles.monthDay, selectedDate === cell.date && styles.monthDayActive]}><Text style={[styles.monthDayText, { color: selectedDate === cell.date ? '#FFFFFF' : colors.text }]}>{cell.day}</Text></TouchableOpacity> : <View key={`blank${i}`} style={styles.monthDay} />)}
+                    {grid.map((cell, i) => cell ? <TouchableOpacity key={cell.date} onPress={() => { selectDate(cell.date); setLoading(true); setCalendarVisible(false); }} style={[styles.monthDay, selectedDate === cell.date && styles.monthDayActive]}><Text style={[styles.monthDayText, { color: selectedDate === cell.date ? '#FFFFFF' : colors.text }]}>{cell.day}</Text></TouchableOpacity> : <View key={`blank${i}`} style={styles.monthDay} />)}
                   </View>
                 </View>;
               })}
@@ -327,8 +341,12 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     gap: 4,
   },
-  calendarToggle: { alignSelf: 'flex-end', marginHorizontal: 14, marginTop: 10, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, backgroundColor: '#EAF1FF' },
+  datePickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginTop: 10, marginBottom: 4 },
+  dateInput: { height: 40, flex: 1, maxWidth: 240, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, fontSize: 14 },
+  calendarToggle: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, borderWidth: 1 },
   calendarToggleText: { color: Colors.primary, fontSize: 12, fontWeight: '700' },
+  dateError: { color: '#C42D38', fontSize: 12, marginLeft: 16, marginBottom: 4 },
+  detailsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, closeDetails: { fontSize: 28 }, detailsSection: { fontSize: 11, fontWeight: '800', marginTop: 10 }, detailsText: { fontSize: 16, fontWeight: '700' }, detailsMeta: { fontSize: 14, lineHeight: 20 },
   calendarOverlay: { flex: 1, backgroundColor: 'rgba(8,15,28,0.55)', justifyContent: 'center', padding: 16 },
   calendarCard: { maxHeight: '90%', width: '100%', maxWidth: 520, alignSelf: 'center', borderWidth: 1, borderRadius: 18, padding: 16 },
   calendarModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },

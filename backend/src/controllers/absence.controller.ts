@@ -69,4 +69,18 @@ async function updateAbsence(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { getAbsences, createAbsence, updateAbsence };
+async function reviewAbsence(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(422).json({ error: true, message: 'Aviso de ausencia inválido.' });
+    const { estado, respuesta } = req.body;
+    if (!['revision', 'aprobada', 'rechazada'].includes(estado)) return res.status(422).json({ error: true, message: 'Estado de revisión inválido.' });
+    const absence = await AbsenceModel.findById(id);
+    if (!absence) return res.status(404).json({ error: true, message: 'Aviso de ausencia no encontrado.' });
+    await AbsenceModel.review(id, { estado, respuesta: String(respuesta || '').trim().slice(0, 500) });
+    await logActivity({ usuarioId: req.user.id, accion: `AUSENCIA_${estado.toUpperCase()}`, entidad: 'avisos_ausencia', entidadId: id, ip: req.ip });
+    return res.status(200).json({ message: 'Revisión de ausencia guardada.' });
+  } catch (err) { next(err); }
+}
+
+module.exports = { getAbsences, createAbsence, updateAbsence, reviewAbsence };

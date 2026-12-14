@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS avisos_ausencia (
   fecha_inicio    DATE NOT NULL,
   fecha_fin       DATE,
   motivo          VARCHAR(160) NOT NULL,
+  estado          ENUM('revision', 'aprobada', 'rechazada') NOT NULL DEFAULT 'revision',
+  respuesta       VARCHAR(500),
   creado_en       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_avisos_ausencia_fecha (fecha_inicio, creado_en),
   FOREIGN KEY (odontologo_id) REFERENCES usuarios(id) ON DELETE RESTRICT

@@ -2,7 +2,7 @@ export {};
 const express = require('express');
 const { body } = require('express-validator');
 const router = express.Router();
-const { getAbsences, createAbsence, updateAbsence } = require('../controllers/absence.controller');
+const { getAbsences, createAbsence, updateAbsence, reviewAbsence } = require('../controllers/absence.controller');
 const { authenticate, authorize } = require('../middlewares/auth.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 
@@ -31,5 +31,10 @@ router.put(
   validate,
   updateAbsence
 );
+
+router.patch('/:id/review', authorize('administrador', 'recepcion'), [
+  body('estado').isIn(['revision', 'aprobada', 'rechazada']),
+  body('respuesta').optional({ nullable: true }).isString().isLength({ max: 500 }),
+], validate, reviewAbsence);
 
 module.exports = router;

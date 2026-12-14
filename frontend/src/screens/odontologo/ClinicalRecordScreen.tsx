@@ -15,7 +15,8 @@ import Input                 from '../../components/Input';
 import Colors                from '../../constants/colors';
 import { useAppUi } from '../../context/AppUiContext';
 import { useDataRefresh } from '../../services/dataRefresh';
-import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
+import { dateInputToIso, formatDate } from '../../utils/formatters';
+import DateFieldWithCalendar from '../../components/DateFieldWithCalendar';
 
 const ESTADOS_DIENTE = ['sano','evaluado','en_curso','completado','extraccion','ausente'];
 const ESTADO_LABELS  = {
@@ -41,7 +42,6 @@ export default function ClinicalRecordScreen({ route, navigation }) {
   const [consultaForm, setConsultaForm] = useState({
     diagnostico: '', procedimiento: '', indicaciones: '', proximaCita: '',
   });
-  const [proximaCitaInput, setProximaCitaInput] = useState('');
 
   // Modal estado de diente
   const [toothModal, setToothModal]   = useState(false);
@@ -94,16 +94,16 @@ export default function ClinicalRecordScreen({ route, navigation }) {
       Alert.alert('Error', 'Ingresá al menos un diagnóstico');
       return;
     }
-    if (proximaCitaInput && !dateInputToIso(proximaCitaInput)) {
-      Alert.alert('Fecha inválida', 'Ingresá la próxima cita como DD/MM/AAAA.');
+    const proximaCita = dateInputToIso(consultaForm.proximaCita);
+    if (consultaForm.proximaCita && !proximaCita) {
+      Alert.alert('Fecha inválida', 'Ingresá la fecha como DD/MM/AAAA.');
       return;
     }
     setSaving(true);
     try {
-      await clinicalRecordService.addConsulta(patientId, { ...consultaForm, proximaCita: dateInputToIso(proximaCitaInput) || '' });
+      await clinicalRecordService.addConsulta(patientId, { ...consultaForm, proximaCita });
       setModalVisible(false);
       setConsultaForm({ diagnostico: '', procedimiento: '', indicaciones: '', proximaCita: '' });
-      setProximaCitaInput('');
       load();
     } catch (err) {
       Alert.alert('Error', err.response?.data?.message || 'No se pudo guardar');
@@ -247,9 +247,7 @@ export default function ClinicalRecordScreen({ route, navigation }) {
                 multiline numberOfLines={2} style={{ minHeight: 60, textAlignVertical: 'top' }} showFocusStyle={false} removeAndroidUnderline />
               <Input label="Indicaciones" value={consultaForm.indicaciones}
                 onChangeText={(v) => setConsultaForm((f) => ({ ...f, indicaciones: v }))} showFocusStyle={false} removeAndroidUnderline />
-              <Input label="Próxima cita (DD/MM/AAAA)" value={proximaCitaInput}
-                onChangeText={(v) => { const draft = maskDateInput(v); setProximaCitaInput(draft); setConsultaForm((f) => ({ ...f, proximaCita: dateInputToIso(draft) || '' })); }}
-                placeholder="10/04/2024" keyboardType="numeric" showFocusStyle={false} removeAndroidUnderline />
+              <DateFieldWithCalendar label="Próxima cita (opcional)" value={consultaForm.proximaCita} onChange={(value) => setConsultaForm((f) => ({ ...f, proximaCita: value }))} style={{ marginBottom: 12 }} />
               <Button title="Guardar consulta" onPress={handleAddConsulta} loading={saving} />
             </TrackedScrollView>
           </KeyboardAvoidingView>

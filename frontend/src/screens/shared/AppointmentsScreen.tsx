@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { TrackedScrollView, TrackedFlatList } from '../../components/TrackedScroll';
 import {
   View, Text, StyleSheet, TouchableOpacity, useWindowDimensions,
-  Alert, ActivityIndicator, RefreshControl, Modal, TextInput,
+  Alert, ActivityIndicator, RefreshControl, Modal,
 } from 'react-native';
 import appointmentService from '../../services/appointmentService';
 import StatusBadge from '../../components/StatusBadge';
@@ -13,6 +13,7 @@ import { useAppUi } from '../../context/AppUiContext';
 import Button from '../../components/Button';
 import { useDataRefresh } from '../../services/dataRefresh';
 import { dateInputToIso, formatDate } from '../../utils/formatters';
+import DateFieldWithCalendar from '../../components/DateFieldWithCalendar';
 
 // Días de la semana para el selector de fecha
 function buildWeekDays() {
@@ -34,18 +35,6 @@ function formatHora(hora) {
   return hora ? hora.substring(0, 5) : '';
 }
 
-function buildMonthGrid(monthDate) {
-  const year = monthDate.getFullYear();
-  const month = monthDate.getMonth();
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
-  const total = new Date(year, month + 1, 0).getDate();
-  return Array.from({ length: Math.ceil((offset + total) / 7) * 7 }, (_, i) => {
-    const day = i - offset + 1;
-    if (day < 1 || day > total) return null;
-    return { day, date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
-  });
-}
-
 export default function AppointmentsScreen({ navigation }) {
   const { user } = useAuth();
   const { colors } = useAppUi();
@@ -64,7 +53,6 @@ export default function AppointmentsScreen({ navigation }) {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState('');
-  const [calendarVisible, setCalendarVisible] = useState(false);
   const [dateText, setDateText] = useState(formatDate(todayStr));
   const [dateError, setDateError] = useState('');
   const [detailsTarget, setDetailsTarget] = useState(null);
@@ -206,10 +194,7 @@ export default function AppointmentsScreen({ navigation }) {
   return (
     <View style={styles.container}>
 
-      <View style={styles.datePickerRow}>
-        <TextInput value={dateText} onChangeText={setDateText} onSubmitEditing={() => { const iso = dateInputToIso(dateText); if (iso) { selectDate(iso); setLoading(true); } else setDateError('Usá el formato DD/MM/AAAA.'); }} onBlur={() => { const iso = dateInputToIso(dateText); if (iso) { selectDate(iso); setLoading(true); } }} placeholder="DD/MM/AAAA" keyboardType="numbers-and-punctuation" style={[styles.dateInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityLabel="Fecha de agenda" />
-        <TouchableOpacity style={[styles.calendarToggle, { borderColor: colors.border, backgroundColor: colors.surface }]} onPress={() => setCalendarVisible(true)} accessibilityRole="button" accessibilityLabel="Elegir fecha en calendario"><Text style={styles.calendarToggleText}>▦</Text></TouchableOpacity>
-      </View>
+      <DateFieldWithCalendar label="Fecha de agenda" value={dateText} onChange={(value) => { setDateText(value); const iso = dateInputToIso(value); if (iso) { selectDate(iso); setLoading(true); } else setDateError(value ? 'Usá el formato DD/MM/AAAA.' : ''); }} />
       {dateError ? <Text style={styles.dateError}>{dateError}</Text> : null}
 
       {/* Selector de días */}
@@ -305,26 +290,6 @@ export default function AppointmentsScreen({ navigation }) {
           <View style={styles.detailsActions}>{canManageAppointment(detailsTarget || {}) && <TouchableOpacity style={styles.detailsEditButton} onPress={() => { const target = detailsTarget; setDetailsTarget(null); navigation.navigate('AppointmentForm', { mode: 'edit', appointmentId: target.id }); }} accessibilityRole="button"><Text style={styles.detailsEditText}>Editar turno</Text></TouchableOpacity>}<TouchableOpacity style={[styles.detailsEditButton, styles.detailsCloseButton]} onPress={() => setDetailsTarget(null)} accessibilityRole="button"><Text style={[styles.detailsEditText, { color: colors.text }]}>Cerrar</Text></TouchableOpacity></View>
         </View></View>
       </Modal>
-      <Modal visible={calendarVisible} transparent animationType="slide" onRequestClose={() => setCalendarVisible(false)}>
-        <View style={styles.calendarOverlay}>
-          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setCalendarVisible(false)} accessibilityLabel="Cerrar calendario" />
-          <View style={[styles.calendarCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={styles.calendarModalHeader}><Text style={[styles.calendarModalTitle, { color: colors.text }]}>Agenda · próximos dos meses</Text><TouchableOpacity onPress={() => setCalendarVisible(false)}><Text style={[styles.calendarModalClose, { color: colors.muted }]}>×</Text></TouchableOpacity></View>
-            <TrackedScrollView contentContainerStyle={styles.monthsContent}>
-              {[0, 1].map((offset) => {
-                const month = new Date(new Date().getFullYear(), new Date().getMonth() + offset, 1);
-                const grid = buildMonthGrid(month);
-                return <View key={`${month.getFullYear()}-${month.getMonth()}`} style={styles.monthBlock}>
-                  <Text style={[styles.monthTitle, { color: colors.text }]}>{month.toLocaleDateString('es', { month: 'long', year: 'numeric' })}</Text>
-                  <View style={styles.monthGrid}>{['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((label, i) => <Text key={`w${i}`} style={[styles.monthWeekday, { color: colors.muted }]}>{label}</Text>)}
-                    {grid.map((cell, i) => cell ? <TouchableOpacity key={cell.date} onPress={() => { selectDate(cell.date); setLoading(true); setCalendarVisible(false); }} style={[styles.monthDay, selectedDate === cell.date && styles.monthDayActive]}><Text style={[styles.monthDayText, { color: selectedDate === cell.date ? '#FFFFFF' : colors.text }]}>{cell.day}</Text></TouchableOpacity> : <View key={`blank${i}`} style={styles.monthDay} />)}
-                  </View>
-                </View>;
-              })}
-            </TrackedScrollView>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -342,25 +307,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     gap: 4,
   },
-  datePickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginTop: 10, marginBottom: 4 },
-  dateInput: { height: 40, flex: 1, maxWidth: 240, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, fontSize: 14 },
-  calendarToggle: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, borderWidth: 1 },
-  calendarToggleText: { color: Colors.primary, fontSize: 12, fontWeight: '700' },
   dateError: { color: '#C42D38', fontSize: 12, marginLeft: 16, marginBottom: 4 },
   detailsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, closeDetails: { fontSize: 28 }, detailsSection: { fontSize: 11, fontWeight: '800', marginTop: 10 }, detailsText: { fontSize: 16, fontWeight: '700' }, detailsMeta: { fontSize: 14, lineHeight: 20 }, detailsActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 }, detailsEditButton: { backgroundColor: Colors.primary, borderRadius: 9, paddingHorizontal: 16, paddingVertical: 10 }, detailsEditText: { color: '#FFFFFF', fontWeight: '700' }, detailsCloseButton: { backgroundColor: 'transparent', borderWidth: 1, borderColor: Colors.border },
-  calendarOverlay: { flex: 1, backgroundColor: 'rgba(8,15,28,0.55)', justifyContent: 'center', padding: 16 },
-  calendarCard: { maxHeight: '90%', width: '100%', maxWidth: 520, alignSelf: 'center', borderWidth: 1, borderRadius: 18, padding: 16 },
-  calendarModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  calendarModalTitle: { fontSize: 17, fontWeight: '800' },
-  calendarModalClose: { fontSize: 28, lineHeight: 30, paddingHorizontal: 6 },
-  monthsContent: { paddingBottom: 8 },
-  monthBlock: { marginBottom: 20 },
-  monthTitle: { fontSize: 15, fontWeight: '700', textTransform: 'capitalize', marginBottom: 8 },
-  monthGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  monthWeekday: { width: '14.2857%', textAlign: 'center', fontSize: 11, fontWeight: '700', paddingVertical: 7 },
-  monthDay: { width: '14.2857%', height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 19 },
-  monthDayActive: { backgroundColor: Colors.primary },
-  monthDayText: { fontSize: 13, fontWeight: '600' },
   dayBtn: {
     flex: 1,
     alignItems: 'center',

@@ -8,7 +8,8 @@ import Button            from '../../components/Button';
 import Input             from '../../components/Input';
 import ObraSocialPicker  from '../../components/ObraSocialPicker';
 import Colors            from '../../constants/colors';
-import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
+import { dateInputToIso, formatDate } from '../../utils/formatters';
+import DateFieldWithCalendar from '../../components/DateFieldWithCalendar';
 
 const SEXO_OPTIONS = [
   { value: 'masculino', label: 'Masculino' },
@@ -109,15 +110,8 @@ export default function PatientFormScreen({ route, navigation }) {
           <Input label="Nombre *"   value={form.nombre}   onChangeText={(v) => set('nombre', v)}   error={errors.nombre} showFocusStyle={false} removeAndroidUnderline />
           <Input label="Apellido *" value={form.apellido} onChangeText={(v) => set('apellido', v)} error={errors.apellido} showFocusStyle={false} removeAndroidUnderline />
           <Input label="DNI"        value={form.dni}      onChangeText={(v) => set('dni', v)}       keyboardType="numeric" showFocusStyle={false} removeAndroidUnderline />
-          <Input
-            label="Fecha de nacimiento (DD/MM/AAAA)"
-            value={form.fechaNacimiento}
-            onChangeText={(v) => set('fechaNacimiento', maskDateInput(v))}
-            placeholder="31/01/1990"
-            keyboardType="numeric"
-            error={errors.fechaNacimiento}
-            showFocusStyle={false} removeAndroidUnderline
-          />
+          <DateFieldWithCalendar label="Fecha de nacimiento (opcional)" value={form.fechaNacimiento} onChange={(value) => set('fechaNacimiento', value)} style={{ marginBottom: 12 }} />
+          {errors.fechaNacimiento ? <Text style={styles.formError}>{errors.fechaNacimiento}</Text> : null}
 
           {/* Selector de sexo */}
           <Text style={styles.fieldLabel}>Sexo</Text>

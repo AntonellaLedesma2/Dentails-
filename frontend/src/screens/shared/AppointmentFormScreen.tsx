@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TrackedScrollView } from '../../components/TrackedScroll';
 import {
-  View, Text, StyleSheet, Alert, Modal, Keyboard,
+  View, Text, StyleSheet, Alert,
   KeyboardAvoidingView, Platform, TouchableOpacity, ActivityIndicator,
 } from 'react-native';
 import appointmentService from '../../services/appointmentService';
@@ -13,8 +13,9 @@ import Colors    from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../constants/roles';
 import { useAppUi } from '../../context/AppUiContext';
-import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
+import { dateInputToIso, formatDate } from '../../utils/formatters';
 import { useDataRefresh } from '../../services/dataRefresh';
+import DateFieldWithCalendar from '../../components/DateFieldWithCalendar';
 
 const ESTADOS = ['pendiente', 'confirmado', 'reprogramado', 'cancelado', 'realizado'];
 const ESTADO_LABELS = {
@@ -22,7 +23,6 @@ const ESTADO_LABELS = {
   reprogramado: 'Reprogramado', cancelado: 'Cancelado', realizado: 'Realizado',
 };
 const DURACIONES = [15, 20, 30, 45, 60, 90];
-const CALENDAR_WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 const EMPTY = {
   pacienteId: '', odontologoId: '', fecha: '', hora: '',
@@ -43,37 +43,6 @@ function formatHoraForApi(value) {
   return digits.length === 4 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
 }
 
-function parseCalendarDate(value: string): Date {
-  const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return new Date();
-
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
-  return date.getFullYear() === Number(match[1])
-    && date.getMonth() === Number(match[2]) - 1
-    && date.getDate() === Number(match[3])
-    ? date
-    : new Date();
-}
-
-function formatCalendarDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function buildCalendarDays(month: Date): (Date | null)[] {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const firstWeekday = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-
-  return Array.from({ length: 42 }, (_, index) => {
-    const day = index - firstWeekday + 1;
-    return day < 1 || day > daysInMonth ? null : new Date(year, monthIndex, day, 12);
-  });
-}
-
 export default function AppointmentFormScreen({ route, navigation }) {
   const { user } = useAuth();
   const { colors } = useAppUi();
@@ -81,11 +50,8 @@ export default function AppointmentFormScreen({ route, navigation }) {
   const isEdit = mode === 'edit';
   const isDentist = user?.rol === ROLES.ODONTOLOGO;
 
-  const [form, setForm]         = useState({ ...EMPTY, fecha: fechaDefault || '' });
-  const [dateDraft, setDateDraft] = useState(formatDate(fechaDefault || ''));
+  const [form, setForm]         = useState({ ...EMPTY, fecha: fechaDefault ? formatDate(fechaDefault) : '' });
   const [horaSelection, setHoraSelection] = useState({ start: 0, end: 0 });
-  const [calendarVisible, setCalendarVisible] = useState(false);
-  const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
   const [patients, setPatients] = useState([]);
   const [allPatients, setAllPatients] = useState([]);
   const [patientSearch, setPatientSearch] = useState('');
@@ -102,9 +68,10 @@ export default function AppointmentFormScreen({ route, navigation }) {
     `${doctor.nombre} ${doctor.apellido}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(normalizedDoctorQuery)
   );
   const unavailableForDate = (doctor) => {
-    if (!form.fecha) return false;
+    const selectedDate = dateInputToIso(form.fecha);
+    if (!selectedDate) return false;
     const until = doctor.disponibilidad_hasta?.slice(0, 10);
-    return doctor.estado === 'inactivo' || (doctor.disponibilidad && doctor.disponibilidad !== 'disponible' && (!until || form.fecha <= until));
+    return doctor.estado === 'inactivo' || (doctor.disponibilidad && doctor.disponibilidad !== 'disponible' && (!until || selectedDate <= until));
   };
 
   async function refreshReferenceLists() {
@@ -137,8 +104,7 @@ export default function AppointmentFormScreen({ route, navigation }) {
 
         if (isEdit) {
           const appt = await appointmentService.getById(appointmentId);
-          const appointmentDate = appt.fecha?.substring(0, 10) || '';
-          setDateDraft(formatDate(appointmentDate));
+          const appointmentDate = formatDate(appt.fecha);
           setForm({
             pacienteId:   String(appt.paciente_id),
             odontologoId: String(appt.odontologo_id),
@@ -199,28 +165,6 @@ export default function AppointmentFormScreen({ route, navigation }) {
     setHoraSelection({ start: cursor, end: cursor });
   }
 
-  function openCalendar() {
-    Keyboard.dismiss();
-    const selectedDate = parseCalendarDate(form.fecha);
-    setCalendarMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1, 12));
-    setCalendarVisible(true);
-  }
-
-  function selectCalendarDate(date: Date) {
-    const selected = formatCalendarDate(date);
-    setDateDraft(formatDate(selected));
-    set('fecha', selected);
-    setCalendarVisible(false);
-  }
-
-  function moveCalendarMonth(offset: number) {
-    setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1, 12));
-  }
-
-  const calendarDays = buildCalendarDays(calendarMonth);
-  const today = formatCalendarDate(new Date());
-  const calendarTitle = calendarMonth.toLocaleDateString('es', { month: 'long', year: 'numeric' });
-
   function validate() {
     if (!form.pacienteId)   { Alert.alert('Error', 'Seleccioná un paciente');     return false; }
     if (!form.odontologoId) { Alert.alert('Error', 'Seleccioná un odontólogo');   return false; }
@@ -231,7 +175,7 @@ export default function AppointmentFormScreen({ route, navigation }) {
       return false;
     }
     if (!form.hora)         { Alert.alert('Error', 'Ingresá la hora');             return false; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.fecha)) {
+    if (!dateInputToIso(form.fecha)) {
       Alert.alert('Error', 'La fecha debe tener formato DD/MM/AAAA');
       return false;
     }
@@ -249,10 +193,10 @@ export default function AppointmentFormScreen({ route, navigation }) {
     if (!validate()) return;
     setLoading(true);
     try {
-      const payload = {
+      const payload: { pacienteId: number; odontologoId: number; fecha: string; hora: string; duracionMin: number; motivo: string | null; notas: string | null; estado?: string } = {
         pacienteId:   parseInt(form.pacienteId),
         odontologoId: parseInt(form.odontologoId),
-        fecha:        form.fecha,
+        fecha:        dateInputToIso(form.fecha) || '',
         hora:         formatHoraForApi(form.hora),
         duracionMin:  form.duracionMin,
         motivo:       form.motivo || null,
@@ -340,29 +284,7 @@ export default function AppointmentFormScreen({ route, navigation }) {
         {/* Fecha y hora */}
         <Text style={styles.sectionLabel}>FECHA Y HORA</Text>
         <View style={styles.section}>
-          <Text style={styles.fieldLabel}>Fecha * (DD/MM/AAAA)</Text>
-          <View style={styles.dateFieldRow}>
-            <Input
-              value={dateDraft}
-              onChangeText={(v) => {
-                const draft = maskDateInput(v);
-                setDateDraft(draft);
-                set('fecha', dateInputToIso(draft) || '');
-              }}
-              placeholder="DD/MM/AAAA"
-              keyboardType="numeric"
-              showFocusStyle={false} removeAndroidUnderline
-              containerStyle={styles.dateInputContainer}
-            />
-            <TouchableOpacity
-              style={[styles.calendarButton, { borderColor: colors.border, backgroundColor: colors.surface }]}
-              onPress={openCalendar}
-              accessibilityRole="button"
-              accessibilityLabel="Abrir calendario para elegir la fecha"
-            >
-              <Text style={styles.calendarButtonIcon}>📅</Text>
-            </TouchableOpacity>
-          </View>
+          <DateFieldWithCalendar label="Fecha *" value={form.fecha} onChange={(value) => set('fecha', value)} style={{ marginBottom: 12 }} />
           <Input
             label="Hora * (HH:MM)"
             value={formatHoraForDisplay(form.hora)}
@@ -446,96 +368,6 @@ export default function AppointmentFormScreen({ route, navigation }) {
         />
       </TrackedScrollView>
 
-      <Modal
-        visible={calendarVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCalendarVisible(false)}
-      >
-        <View style={styles.calendarBackdrop}>
-          <TouchableOpacity
-            style={StyleSheet.absoluteFill}
-            activeOpacity={1}
-            onPress={() => setCalendarVisible(false)}
-            accessibilityLabel="Cerrar calendario"
-          />
-          <View style={[styles.calendarModal, { backgroundColor: colors.surface }]}>
-            <View style={styles.calendarHeader}>
-              <Text style={[styles.calendarHeading, { color: colors.text }]}>Elegí una fecha</Text>
-              <TouchableOpacity
-                onPress={() => setCalendarVisible(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar calendario"
-              >
-                <Text style={[styles.calendarClose, { color: colors.muted }]}>×</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.calendarMonthRow}>
-              <TouchableOpacity
-                style={styles.calendarMonthButton}
-                onPress={() => moveCalendarMonth(-1)}
-                accessibilityRole="button"
-                accessibilityLabel="Mes anterior"
-              >
-                <Text style={[styles.calendarMonthArrow, { color: colors.text }]}>‹</Text>
-              </TouchableOpacity>
-              <Text style={[styles.calendarMonthTitle, { color: colors.text }]}>{calendarTitle}</Text>
-              <TouchableOpacity
-                style={styles.calendarMonthButton}
-                onPress={() => moveCalendarMonth(1)}
-                accessibilityRole="button"
-                accessibilityLabel="Mes siguiente"
-              >
-                <Text style={[styles.calendarMonthArrow, { color: colors.text }]}>›</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.calendarWeekdayRow}>
-              {CALENDAR_WEEKDAYS.map((weekday) => (
-                <Text key={weekday} style={[styles.calendarWeekday, { color: colors.muted }]}>{weekday}</Text>
-              ))}
-            </View>
-
-            <View style={styles.calendarGrid}>
-              {calendarDays.map((date, index) => {
-                if (!date) return <View key={`empty-${index}`} style={styles.calendarDayCell} />;
-                const dateValue = formatCalendarDate(date);
-                const isSelected = dateValue === form.fecha;
-                const isToday = dateValue === today;
-                return (
-                  <View key={dateValue} style={styles.calendarDayCell}>
-                    <TouchableOpacity
-                      style={[
-                        styles.calendarDayButton,
-                        isToday && { borderColor: colors.primary },
-                        isSelected && { backgroundColor: colors.primary, borderColor: colors.primary },
-                      ]}
-                      onPress={() => selectCalendarDate(date)}
-                      accessibilityRole="button"
-                      accessibilityLabel={date.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}
-                      accessibilityState={{ selected: isSelected }}
-                    >
-                      <Text style={[styles.calendarDayText, { color: colors.text }, isSelected && styles.calendarDayTextSelected]}>
-                        {date.getDate()}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                );
-              })}
-            </View>
-
-            <View style={styles.calendarFooter}>
-              <TouchableOpacity onPress={() => selectCalendarDate(new Date())} accessibilityRole="button">
-                <Text style={[styles.calendarFooterText, { color: colors.primary }]}>Hoy</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setCalendarVisible(false)} accessibilityRole="button">
-                <Text style={[styles.calendarFooterText, { color: colors.muted }]}>Cancelar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </KeyboardAvoidingView>
   );
 }

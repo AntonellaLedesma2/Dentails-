@@ -10,7 +10,8 @@ import Input from '../../components/Input';
 import RoleBadge from '../../components/RoleBadge';
 import Colors from '../../constants/colors';
 import { ROLES, ROLE_LABELS } from '../../constants/roles';
-import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
+import { dateInputToIso, formatDate } from '../../utils/formatters';
+import DateFieldWithCalendar from '../../components/DateFieldWithCalendar';
 
 const rolesOptions = Object.values(ROLES);
 
@@ -59,9 +60,7 @@ export default function EditUserScreen({ route, navigation }) {
         rol,
         ...(user.rol === ROLES.ODONTOLOGO ? { disponibilidad, disponibilidadHasta: dateInputToIso(disponibilidadHasta) || null, disponibilidadMotivo: disponibilidadMotivo || null } : {}),
       });
-      Alert.alert('Éxito', 'Usuario actualizado correctamente', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      navigation.goBack();
     } catch (err) {
       Alert.alert('Error', err.response?.data?.message || 'No se pudo actualizar');
     } finally {
@@ -106,7 +105,7 @@ export default function EditUserScreen({ route, navigation }) {
             ))}
           </View>
           {disponibilidad !== 'disponible' && <>
-            <Input label="No disponible hasta (inclusive) (DD/MM/AAAA)" value={disponibilidadHasta} onChangeText={(value) => setDisponibilidadHasta(maskDateInput(value))} placeholder="15/12/2026" />
+            <DateFieldWithCalendar label="No disponible hasta (inclusive)" value={disponibilidadHasta} onChange={setDisponibilidadHasta} />
             <Input label="Motivo (opcional)" value={disponibilidadMotivo} onChangeText={setDisponibilidadMotivo} placeholder="Ausencia, licencia..." />
           </>}
         </>}

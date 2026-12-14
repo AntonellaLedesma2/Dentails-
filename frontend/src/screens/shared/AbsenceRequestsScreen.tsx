@@ -9,8 +9,8 @@ import { ROLES } from '../../constants/roles';
 import { useAppUi } from '../../context/AppUiContext';
 import absenceService from '../../services/absenceService';
 import { useDataRefresh } from '../../services/dataRefresh';
-import { dateInputToIso, formatDate, maskDateInput } from '../../utils/formatters';
-import CalendarDatePicker from '../../components/CalendarDatePicker';
+import { dateInputToIso, formatDate } from '../../utils/formatters';
+import DateFieldWithCalendar from '../../components/DateFieldWithCalendar';
 
 function todayDisplay() {
   return formatDate(new Date());
@@ -30,7 +30,6 @@ export default function AbsenceRequestsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [calendarTarget, setCalendarTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [reviewMessage, setReviewMessage] = useState('');
   const [reviewSaving, setReviewSaving] = useState(false);
@@ -108,16 +107,6 @@ export default function AbsenceRequestsScreen() {
     setError('');
   }
 
-  function renderDateField(label, value, onChangeText, field) {
-    return <View style={styles.dateFieldGroup}>
-      <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600', marginBottom: 6 }}>{label}</Text>
-      <View style={styles.dateFieldRow}>
-        <TextInput value={value} onChangeText={(text) => onChangeText(maskDateInput(text))} placeholder="DD/MM/AAAA" keyboardType="numbers-and-punctuation" maxLength={10} style={[styles.dateInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityLabel={label} />
-        <TouchableOpacity style={[styles.dateCalendarButton, { borderColor: colors.border, backgroundColor: colors.surface }]} onPress={() => setCalendarTarget(field)} accessibilityRole="button" accessibilityLabel={`Elegir fecha ${field === 'inicio' ? 'inicial' : 'final'}`}><Text style={{ color: colors.primary, fontSize: 18 }}>▦</Text></TouchableOpacity>
-      </View>
-    </View>;
-  }
-
   return (
     <TrackedScrollView
       style={[styles.screen, { backgroundColor: colors.background }]}
@@ -134,8 +123,8 @@ export default function AbsenceRequestsScreen() {
 
       {(isDentist || editingId !== null) && (
         <Card title={editingId !== null ? 'Editar aviso de ausencia' : 'Nuevo aviso'} style={styles.card}>
-          {renderDateField('Desde *', fechaInicio, setFechaInicio, 'inicio')}
-          {renderDateField('Hasta (opcional)', fechaFin, setFechaFin, 'fin')}
+          <DateFieldWithCalendar label="Desde *" value={fechaInicio} onChange={setFechaInicio} />
+          <DateFieldWithCalendar label="Hasta (opcional)" value={fechaFin} onChange={setFechaFin} minDate={dateInputToIso(fechaInicio) || undefined} style={{ marginBottom: 12 }} />
           <Input label="Motivo *" value={motivo} onChangeText={setMotivo} placeholder="Ej. enfermedad, licencia…" maxLength={160} multiline showFocusStyle={false} removeAndroidUnderline />
           {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           {success ? <Text accessibilityRole="status" style={styles.success}>{success}</Text> : null}
@@ -166,16 +155,6 @@ export default function AbsenceRequestsScreen() {
           <Text style={[styles.empty, { color: colors.muted }]}>{isDentist ? 'Todavía no enviaste avisos.' : 'No hay ausencias notificadas.'}</Text>
         </Card>
       )}
-      <Modal visible={calendarTarget !== null} transparent animationType="fade" onRequestClose={() => setCalendarTarget(null)}>
-        <View style={styles.modalBackdrop}><TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setCalendarTarget(null)} accessibilityLabel="Cerrar calendario" />
-          <View style={[styles.calendarModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={styles.calendarModalHeader}><Text style={[styles.reviewTitle, { color: colors.text }]}>{calendarTarget === 'inicio' ? 'Elegí la fecha inicial' : 'Elegí la fecha final'}</Text><TouchableOpacity onPress={() => setCalendarTarget(null)} accessibilityLabel="Cerrar"><Text style={[styles.calendarClose, { color: colors.muted }]}>×</Text></TouchableOpacity></View>
-            <TrackedScrollView contentContainerStyle={styles.calendarScroll}>
-              {calendarTarget !== null && <CalendarDatePicker value={dateInputToIso(calendarTarget === 'inicio' ? fechaInicio : fechaFin) || undefined} minDate={calendarTarget === 'fin' ? dateInputToIso(fechaInicio) || undefined : undefined} onChange={(value) => { if (calendarTarget === 'inicio') setFechaInicio(formatDate(value)); else setFechaFin(formatDate(value)); setCalendarTarget(null); }} />}
-            </TrackedScrollView>
-          </View>
-        </View>
-      </Modal>
       <Modal visible={Boolean(reviewTarget)} transparent animationType="fade" onRequestClose={() => !reviewSaving && setReviewTarget(null)}>
         <View style={styles.modalBackdrop}><TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => !reviewSaving && setReviewTarget(null)} /><View style={[styles.reviewModal, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.reviewTitle, { color: colors.text }]}>Revisar ausencia</Text><Text style={{ color: colors.muted }}>{reviewTarget?.odontologo_nombre} {reviewTarget?.odontologo_apellido}</Text>
@@ -207,6 +186,5 @@ const styles = StyleSheet.create({
   reason: { fontSize: 14, lineHeight: 20, marginTop: 6 },
   sent: { fontSize: 11, marginTop: 12 },
   status: { fontSize: 13, fontWeight: '800', marginTop: 8 }, modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', padding: 20 }, reviewModal: { width: '100%', maxWidth: 500, alignSelf: 'center', borderWidth: 1, borderRadius: 16, padding: 20, gap: 12 }, reviewTitle: { fontSize: 19, fontWeight: '800' }, messageInput: { minHeight: 80, borderWidth: 1, borderRadius: 9, padding: 10, textAlignVertical: 'top' }, reviewActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }, reviewButton: { paddingHorizontal: 12, paddingVertical: 10, borderWidth: 1, borderColor: '#D7DEE8', borderRadius: 8 }, approveButton: { backgroundColor: '#16845D', borderColor: '#16845D' },
-  dateFieldGroup: { marginBottom: 12 }, dateFieldRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }, dateInput: { flex: 1, minWidth: 0, height: 44, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12, fontSize: 15 }, dateCalendarButton: { width: 44, height: 44, borderWidth: 1, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, calendarModal: { width: '100%', maxWidth: 520, maxHeight: '90%', alignSelf: 'center', borderWidth: 1, borderRadius: 16, padding: 14 }, calendarModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }, calendarClose: { fontSize: 28, paddingHorizontal: 6 }, calendarScroll: { paddingBottom: 8 },
   empty: { fontSize: 14, textAlign: 'center', paddingVertical: 10 },
 });

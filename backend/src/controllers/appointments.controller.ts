@@ -174,9 +174,8 @@ async function updateAppointment(req, res, next) {
     if (!currentAppointment) return res.status(404).json({ error: true, message: 'Turno no encontrado' });
 
     if (req.user.rol === 'odontologo') {
-      const isOwnRequest = Number(currentAppointment.odontologo_id) === Number(req.user.id)
-        && Number(currentAppointment.creado_por) === Number(req.user.id);
-      if (!isOwnRequest) return res.status(403).json({ error: true, message: 'Solo podés editar solicitudes que hayas creado para tu propia agenda' });
+      const isOwnAppointment = Number(currentAppointment.odontologo_id) === Number(req.user.id);
+      if (!isOwnAppointment) return res.status(403).json({ error: true, message: 'Solo podés editar turnos de tu propia agenda' });
       if (currentAppointment.estado === 'realizado') return res.status(403).json({ error: true, message: 'No se puede editar un turno realizado' });
       if (estado !== undefined && !(currentAppointment.estado !== 'pendiente' && estado === 'pendiente')) {
         return res.status(403).json({ error: true, message: 'No podés cambiar el estado de esta solicitud' });

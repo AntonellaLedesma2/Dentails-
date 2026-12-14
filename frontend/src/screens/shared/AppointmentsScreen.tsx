@@ -286,7 +286,7 @@ export default function AppointmentsScreen({ navigation }) {
 
       <Modal visible={Boolean(cancelTarget)} transparent animationType="fade" onRequestClose={() => !cancelLoading && setCancelTarget(null)}>
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.modalTitle, { color: colors.text }]}>Cancelar turno</Text>
             <Text style={[styles.modalMessage, { color: colors.muted }]}>{cancelTarget?.estado === 'pendiente' ? `¿Querés rechazar el turno solicitado por ${cancelTarget?.paciente_nombre}?` : `¿Querés cancelar el turno de ${cancelTarget?.paciente_nombre}?`} Esta acción quedará registrada en el historial.</Text>
             {cancelError ? <Text style={styles.modalError}>{cancelError}</Text> : null}
@@ -302,6 +302,7 @@ export default function AppointmentsScreen({ navigation }) {
           <View style={styles.detailsHeading}><Text style={[styles.modalTitle, { color: colors.text }]}>Detalles del turno</Text><TouchableOpacity onPress={() => setDetailsTarget(null)}><Text style={[styles.closeDetails, { color: colors.muted }]}>×</Text></TouchableOpacity></View>
           <Text style={[styles.detailsSection, { color: colors.primary }]}>PACIENTE</Text><Text style={[styles.detailsText, { color: colors.text }]}>{detailsTarget?.paciente_nombre || 'Sin nombre'}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Teléfono: {detailsTarget?.paciente_telefono || 'No registrado'}</Text>
           <Text style={[styles.detailsSection, { color: colors.primary }]}>TURNO</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Odontólogo: {detailsTarget?.odontologo_nombre || 'No registrado'}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Fecha: {detailsTarget ? formatDate(detailsTarget.fecha) : ''}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Hora: {detailsTarget ? formatHora(detailsTarget.hora) : ''}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Duración: {detailsTarget?.duracion_min || 30} minutos</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Estado: {detailsTarget?.estado || ''}</Text><Text style={[styles.detailsMeta, { color: colors.muted }]}>Motivo: {detailsTarget?.motivo || 'No especificado'}</Text>{detailsTarget?.notas ? <Text style={[styles.detailsMeta, { color: colors.muted }]}>Notas: {detailsTarget.notas}</Text> : null}
+          <View style={styles.detailsActions}>{canManageAppointment(detailsTarget || {}) && <TouchableOpacity style={styles.detailsEditButton} onPress={() => { const target = detailsTarget; setDetailsTarget(null); navigation.navigate('AppointmentForm', { mode: 'edit', appointmentId: target.id }); }} accessibilityRole="button"><Text style={styles.detailsEditText}>Editar turno</Text></TouchableOpacity>}<TouchableOpacity style={[styles.detailsEditButton, styles.detailsCloseButton]} onPress={() => setDetailsTarget(null)} accessibilityRole="button"><Text style={[styles.detailsEditText, { color: colors.text }]}>Cerrar</Text></TouchableOpacity></View>
         </View></View>
       </Modal>
       <Modal visible={calendarVisible} transparent animationType="slide" onRequestClose={() => setCalendarVisible(false)}>
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
   calendarToggle: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 9, borderWidth: 1 },
   calendarToggleText: { color: Colors.primary, fontSize: 12, fontWeight: '700' },
   dateError: { color: '#C42D38', fontSize: 12, marginLeft: 16, marginBottom: 4 },
-  detailsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, closeDetails: { fontSize: 28 }, detailsSection: { fontSize: 11, fontWeight: '800', marginTop: 10 }, detailsText: { fontSize: 16, fontWeight: '700' }, detailsMeta: { fontSize: 14, lineHeight: 20 },
+  detailsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, closeDetails: { fontSize: 28 }, detailsSection: { fontSize: 11, fontWeight: '800', marginTop: 10 }, detailsText: { fontSize: 16, fontWeight: '700' }, detailsMeta: { fontSize: 14, lineHeight: 20 }, detailsActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 12 }, detailsEditButton: { backgroundColor: Colors.primary, borderRadius: 9, paddingHorizontal: 16, paddingVertical: 10 }, detailsEditText: { color: '#FFFFFF', fontWeight: '700' }, detailsCloseButton: { backgroundColor: 'transparent', borderWidth: 1, borderColor: Colors.border },
   calendarOverlay: { flex: 1, backgroundColor: 'rgba(8,15,28,0.55)', justifyContent: 'center', padding: 16 },
   calendarCard: { maxHeight: '90%', width: '100%', maxWidth: 520, alignSelf: 'center', borderWidth: 1, borderRadius: 18, padding: 16 },
   calendarModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },

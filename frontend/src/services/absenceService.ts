@@ -16,6 +16,11 @@ const absenceService = {
     notifyDataRefresh('absences', 'appointments');
     return response.data;
   },
+  async review(id, data) {
+    const response = await api.patch(`/absence-requests/${id}/review`, data);
+    notifyDataRefresh('absences', 'appointments');
+    return response.data;
+  },
 };
 
 export default absenceService;
